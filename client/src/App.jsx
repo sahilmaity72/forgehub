@@ -1,21 +1,18 @@
-import { useState, useEffect } from "react";
+import { Routes, Route } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 function App() {
-  const projectName = "ForgeHub";
-  const [status, setStatus] = useState("checking...");
-
-  useEffect(() => {
-    fetch("http://localhost:5000/api/health")
-      .then((res) => res.json())
-      .then((data) => setStatus(data.message))
-      .catch(() => setStatus("Server not reachable"));
-  }, []);
-
   return (
-    <div>
-      <h1>{projectName}</h1>
-      <p>Discover. Match. Form Teams. Build.</p>
-      <p>API status: {status}</p>
+    <div className="min-h-screen bg-slate-950">
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
     </div>
   );
 }
