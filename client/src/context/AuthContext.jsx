@@ -1,0 +1,109 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import { TOKEN_KEY } from "../services/api";
+import {
+  getMe,
+  login as loginRequest,
+  register as registerRequest,
+} from "../services/authService";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState(null);
+  // Start in loading mode only if there is a saved token to verify.
+  const [loading, setLoading] = useState(() =>
+    Boolean(localStorage.getItem(TOKEN_KEY))
+  );
+
+  // On app start, verify any saved token with GET /api/auth/me.
+  useEffect(() => {
+    const savedToken = localStorage.getItem(TOKEN_KEY);
+    if (!savedToken) return;
+
+    let isActive = true;
+
+    async function restoreSession() {
+      try {
+        const profile = await getMe();
+        if (isActive) {
+          setUser(profile);
+        }
+      } catch {
+        // Clear invalid or expired tokens so the app falls back to logged-out state.
+        localStorage.removeItem(TOKEN_KEY);
+        if (isActive) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    }
+
+    restoreSession();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  async function saveSessionAndFetchProfile(authData) {
+    // Save the JWT first so Axios attaches it to the getMe() request below.
+    localStorage.setItem(TOKEN_KEY, authData.token);
+
+    let profile;
+    try {
+      // login/register omit role and createdAt, so fetch the full profile.
+      profile = await getMe();
+    } catch {
+      profile = {
+        _id: authData._id,
+        name: authData.name,
+        email: authData.email,
+      };
+    }
+
+    setToken(authData.token);
+    setUser(profile);
+    return profile;
+  }
+
+  async function register(formData) {
+    const data = await registerRequest(formData);
+    return saveSessionAndFetchProfile(data);
+  }
+
+  async function login(credentials) {
+    const data = await loginRequest(credentials);
+    return saveSessionAndFetchProfile(data);
+  }
+
+  function logout() {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+  }
+
+  const value = {
+    user,
+    token,
+    loading,
+    register,
+    login,
+    logout,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used inside an AuthProvider");
+  }
+  return context;
+}
