@@ -1,63 +1,137 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, User } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
+import { getInitials } from "../utils/profileUtils";
 
 function Navbar() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleOutsideClick(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [menuOpen]);
 
   function handleLogout() {
+    setMenuOpen(false);
     logout();
     toast.success("Logged out");
     navigate("/login");
   }
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#0e0c15]/70 backdrop-blur-xl border-b border-[#d8c6ff]/10">
+    <nav className="sticky top-0 z-50 bg-velvet-bg/70 backdrop-blur-xl border-b border-velvet-line/10">
       <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
         <Link
           to="/"
-          className="text-[15px] font-semibold tracking-[-0.02em] text-[#f7f4fc] shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2ff]/50"
+          className="text-[15px] font-semibold tracking-tight text-velvet-ink shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
         >
-          Forge<span className="text-[#dfd2ff]">Hub</span>
+          Forge<span className="text-velvet-lavender">Hub</span>
         </Link>
 
         {/* Avoid flashing Login/Sign up while checking a saved token on refresh. */}
         {!loading && (
-          <div className="flex items-center gap-4 sm:gap-5 text-sm min-w-0">
+          <div className="flex items-center gap-4 text-sm min-w-0">
             {user ? (
-              <>
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-[#aea5c4] max-w-40 truncate">
-                  <User className="w-3.5 h-3.5 text-[#dfd2ff] shrink-0" />
-                  <span className="truncate">{user.name}</span>
-                </span>
-                <Link
-                  to="/dashboard"
-                  className="text-[#aea5c4] hover:text-[#f7f4fc] transition-colors shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2ff]/50"
-                >
-                  Dashboard
-                </Link>
+              <div className="relative" ref={menuRef}>
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 border border-[#d8c6ff]/20 bg-[#1c1729]/60 hover:bg-[#272038] text-[#e9e0ff] px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2ff]/50"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-2.5 rounded-full border border-velvet-line/20 bg-velvet-card/70 hover:bg-velvet-elevated pl-1.5 pr-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/60"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Logout</span>
+                  <span className="w-7 h-7 rounded-full overflow-hidden border border-velvet-line/30 bg-velvet-lavender/15 flex items-center justify-center shrink-0">
+                    {user.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="font-mono text-[10px] font-semibold text-velvet-lavender">
+                        {getInitials(user.name)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="hidden sm:inline max-w-32 truncate text-xs font-medium text-velvet-ink">
+                    {user.name}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-velvet-muted transition-transform ${
+                      menuOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
-              </>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-48 rounded-2xl border border-velvet-line/16 bg-velvet-card/95 backdrop-blur-xl p-1.5 shadow-2xl shadow-black/50"
+                  >
+                    <Link
+                      role="menuitem"
+                      to="/profile"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <User className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                      <span>Profile</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/dashboard"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                      <span>Dashboard</span>
+                    </Link>
+                    <div className="my-1 h-px bg-velvet-line/12" />
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-rose hover:bg-velvet-rose/10 transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="text-[#aea5c4] hover:text-[#f7f4fc] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2ff]/50"
+                  className="text-velvet-muted hover:text-velvet-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="bg-[#dfd2ff] hover:bg-[#ece4ff] text-[#161124] px-4 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0c15]"
+                  className="bg-velvet-lavender hover:bg-velvet-lavender-hover text-velvet-lavender-ink px-4 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-velvet-bg"
                 >
                   Sign up
                 </Link>

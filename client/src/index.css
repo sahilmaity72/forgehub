@@ -4,6 +4,23 @@
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, Cambria, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Named Midnight Velvet palette tokens for Tailwind v4 utility classes */
+  --color-velvet-bg: #0e0c15;
+  --color-velvet-surface: #13101d;
+  --color-velvet-elevated: #1a1527;
+  --color-velvet-card: #191525;
+  --color-velvet-line: #d8c6ff;
+  --color-velvet-ink: #f7f4fc;
+  --color-velvet-body: #d6cde8;
+  --color-velvet-muted: #aea5c4;
+  --color-velvet-subtle: #9b90b5;
+  --color-velvet-faint: #7a7091;
+  --color-velvet-lavender: #dfd2ff;
+  --color-velvet-lavender-hover: #ece4ff;
+  --color-velvet-lavender-ink: #161124;
+  --color-velvet-rose: #f6c6db;
+  --color-velvet-glow: #7c5cbf;
 }
 
 @layer base {

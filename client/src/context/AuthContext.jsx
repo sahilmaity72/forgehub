@@ -87,6 +87,10 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  function updateUser(partialUser) {
+    setUser((prev) => (prev ? { ...prev, ...partialUser } : partialUser));
+  }
+
   const value = {
     user,
     token,
@@ -94,6 +98,7 @@ export function AuthProvider({ children }) {
     register,
     login,
     logout,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

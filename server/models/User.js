@@ -1,5 +1,28 @@
 import mongoose from "mongoose";
 
+const previousProjectSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 80,
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
+    link: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -27,6 +50,52 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["user", "admin"],
       default: "user",
+    },
+
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+
+    avatar: {
+      type: String,
+      default: "",
+    },
+
+    // Lowercased so Phase 5 skill/interest matching compares consistently.
+    skills: {
+      type: [{ type: String, trim: true, lowercase: true }],
+      default: [],
+    },
+
+    interests: {
+      type: [{ type: String, trim: true, lowercase: true }],
+      default: [],
+    },
+
+    experienceLevel: {
+      type: String,
+      enum: ["beginner", "intermediate", "advanced"],
+      default: "beginner",
+    },
+
+    availability: {
+      type: String,
+      enum: ["available", "limited", "unavailable"],
+      default: "available",
+    },
+
+    githubUsername: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    previousProjects: {
+      type: [previousProjectSchema],
+      default: [],
     },
   },
   {
