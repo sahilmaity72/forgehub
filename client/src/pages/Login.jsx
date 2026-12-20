@@ -80,19 +80,20 @@ function Login() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white text-center">
-          Welcome back
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 relative overflow-hidden">
+      <div aria-hidden="true" className="velvet-mesh pointer-events-none absolute inset-0 opacity-70" />
+      <div className="relative w-full max-w-md bg-[#191525]/70 backdrop-blur-xl border border-[#d8c6ff]/16 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/40">
+        <h1 className="text-3xl font-medium tracking-[-0.02em] text-[#f7f4fc] text-center">
+          Welcome <span className="font-serif italic font-normal text-[#dfd2ff]">back</span>
         </h1>
-        <p className="mt-2 text-sm text-slate-400 text-center">
+        <p className="mt-2 text-sm text-[#aea5c4] text-center">
           Log in to continue building with your team.
         </p>
 
         {serverError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-sm text-red-300"
+            className="mt-6 flex items-start gap-2 rounded-xl border border-[#f6c6db]/35 bg-[#f6c6db]/10 px-3.5 py-2.5 text-sm text-[#f6c6db]"
           >
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{serverError}</span>
@@ -103,7 +104,7 @@ function Login() {
           <div>
             <label
               htmlFor="login-email"
-              className="block text-sm font-medium text-slate-300 mb-1.5"
+              className="block text-sm font-medium text-[#d6cde8] mb-1.5"
             >
               Email address
             </label>
@@ -117,10 +118,10 @@ function Login() {
               placeholder="alex@example.com"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? "login-email-error" : undefined}
-              className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-xl bg-[#0e0c15]/80 border border-[#d8c6ff]/20 px-3.5 py-2.5 text-sm text-[#f7f4fc] placeholder-[#7a7091] focus:outline-none focus:border-[#dfd2ff] focus:ring-1 focus:ring-[#dfd2ff]/60"
             />
             {errors.email && (
-              <p id="login-email-error" className="mt-1.5 text-xs text-red-400">
+              <p id="login-email-error" className="mt-1.5 text-xs text-[#f6c6db]">
                 {errors.email}
               </p>
             )}
@@ -129,7 +130,7 @@ function Login() {
           <div>
             <label
               htmlFor="login-password"
-              className="block text-sm font-medium text-slate-300 mb-1.5"
+              className="block text-sm font-medium text-[#d6cde8] mb-1.5"
             >
               Password
             </label>
@@ -146,13 +147,13 @@ function Login() {
                 aria-describedby={
                   errors.password ? "login-password-error" : undefined
                 }
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-xl bg-[#0e0c15]/80 border border-[#d8c6ff]/20 px-3.5 py-2.5 pr-10 text-sm text-[#f7f4fc] placeholder-[#7a7091] focus:outline-none focus:border-[#dfd2ff] focus:ring-1 focus:ring-[#dfd2ff]/60"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-200"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#9b90b5] hover:text-[#f7f4fc]"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -164,7 +165,7 @@ function Login() {
             {errors.password && (
               <p
                 id="login-password-error"
-                className="mt-1.5 text-xs text-red-400"
+                className="mt-1.5 text-xs text-[#f6c6db]"
               >
                 {errors.password}
               </p>
@@ -174,18 +175,18 @@ function Login() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+            className="w-full flex items-center justify-center gap-2 rounded-full bg-[#dfd2ff] hover:bg-[#ece4ff] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold text-[#161124] shadow-lg shadow-[#7c5cbf]/20 transition-all"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             {submitting ? "Logging in..." : "Login"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-[#aea5c4]">
           New to ForgeHub?{" "}
           <Link
             to="/register"
-            className="text-indigo-400 hover:text-indigo-300 font-medium"
+            className="text-[#dfd2ff] hover:text-white font-medium"
           >
             Create an account
           </Link>

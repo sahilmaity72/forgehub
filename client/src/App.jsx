@@ -27,7 +27,7 @@ function PublicOnlyRoute({ children }) {
 function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-slate-950 text-white">
+      <div className="min-h-screen bg-[#0e0c15] text-[#f7f4fc]">
         <Navbar />
         <Routes>
           <Route path="/" element={<Home />} />
@@ -60,9 +60,9 @@ function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: "#0f172a",
-              color: "#f8fafc",
-              border: "1px solid #334155",
+              background: "#191525",
+              color: "#f7f4fc",
+              border: "1px solid rgba(216, 198, 255, 0.16)",
             },
           }}
         />
