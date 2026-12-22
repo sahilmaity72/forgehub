@@ -1,0 +1,347 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ExternalLink,
+  FolderX,
+  GitBranch,
+  Loader2,
+  Pencil,
+  ShieldAlert,
+  Trash2,
+  Users,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { useAuth } from "../context/AuthContext";
+import { deleteProject, getProject } from "../services/projectService";
+import { getInitials, isValidHttpUrl } from "../utils/profileUtils";
+import { formatCategory } from "../utils/projectUtils";
+import StatusPill from "../components/projects/StatusPill";
+import SkillBadgeList from "../components/profile/SkillBadgeList";
+import ConfirmDialog from "../components/projects/ConfirmDialog";
+
+function ProjectDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const [project, setProject] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [statusCode, setStatusCode] = useState(null);
+  const [error, setError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let isActive = true;
+    async function load() {
+      setLoading(true);
+      setError("");
+      setStatusCode(null);
+      try {
+        const data = await getProject(id);
+        if (isActive) setProject(data);
+      } catch (err) {
+        if (!isActive) return;
+        setStatusCode(err.response?.status || null);
+        setError(err.response?.data?.message || "Could not load project.");
+      } finally {
+        if (isActive) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      isActive = false;
+    };
+  }, [id]);
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await deleteProject(id);
+      toast.success("Project deleted");
+      navigate("/my-projects", { replace: true });
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not delete project.");
+      setConfirmOpen(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-3 text-velvet-muted">
+        <Loader2 className="w-6 h-6 animate-spin text-velvet-lavender" />
+        <p className="text-sm">Loading project...</p>
+      </div>
+    );
+  }
+
+  if (statusCode === 400 || statusCode === 404) {
+    return (
+      <main className="max-w-lg mx-auto px-5 py-24 text-center space-y-4">
+        <FolderX className="w-10 h-10 text-velvet-subtle mx-auto" />
+        <h1 className="font-serif italic text-3xl text-velvet-ink">
+          Project not found
+        </h1>
+        <p className="text-sm text-velvet-muted">
+          This project link may be invalid or the project was deleted.
+        </p>
+        <Link
+          to="/projects"
+          className="inline-block rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-5 py-2 text-xs font-semibold text-velvet-lavender-ink transition-colors"
+        >
+          Back to Projects
+        </Link>
+      </main>
+    );
+  }
+
+  if (statusCode === 403) {
+    return (
+      <main className="max-w-lg mx-auto px-5 py-24 text-center space-y-4">
+        <ShieldAlert className="w-10 h-10 text-velvet-rose mx-auto" />
+        <h1 className="font-serif italic text-3xl text-velvet-ink">
+          Access denied
+        </h1>
+        <p className="text-sm text-velvet-muted">
+          You don't have permission to view this project.
+        </p>
+        <Link
+          to="/projects"
+          className="inline-block rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-5 py-2 text-xs font-semibold text-velvet-lavender-ink transition-colors"
+        >
+          Back to Projects
+        </Link>
+      </main>
+    );
+  }
+
+  if (error || !project) {
+    return (
+      <main className="max-w-lg mx-auto px-5 py-24 text-center">
+        <div
+          role="alert"
+          className="rounded-2xl border border-velvet-rose/35 bg-velvet-rose/10 p-6 space-y-3"
+        >
+          <AlertCircle className="w-6 h-6 text-velvet-rose mx-auto" />
+          <p className="text-sm text-velvet-rose">{error}</p>
+        </div>
+      </main>
+    );
+  }
+
+  // UI convenience only: hides Edit/Delete from non-owners.
+  // Real security is enforced on the server (403 if project.owner !== req.user._id),
+  // because anyone can inspect frontend code or call the API directly with curl/Postman.
+  const isOwner = Boolean(
+    user?._id &&
+      project.owner?._id &&
+      String(user._id) === String(project.owner._id)
+  );
+  const memberCount = project.memberCount ?? project.members?.length ?? 0;
+  const safeRepo =
+    project.githubRepo && isValidHttpUrl(project.githubRepo)
+      ? project.githubRepo
+      : null;
+  const safeLive =
+    project.liveLink && isValidHttpUrl(project.liveLink)
+      ? project.liveLink
+      : null;
+
+  return (
+    <main className="max-w-5xl mx-auto px-5 py-12 space-y-8">
+      <Link
+        to="/projects"
+        className="inline-flex items-center gap-1.5 text-xs text-velvet-muted hover:text-velvet-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>All projects</span>
+      </Link>
+
+      <header className="rounded-3xl border border-velvet-line/16 bg-velvet-card/75 backdrop-blur-xl p-6 sm:p-9 space-y-6 shadow-2xl shadow-black/40">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusPill status={project.status} />
+            <span className="rounded-md border border-velvet-line/16 bg-velvet-surface px-2.5 py-0.5 font-mono text-[11px] text-velvet-subtle">
+              {formatCategory(project.category)}
+            </span>
+            <span className="rounded-md border border-velvet-line/16 bg-velvet-surface px-2.5 py-0.5 font-mono text-[11px] text-velvet-subtle capitalize">
+              {project.difficulty}
+            </span>
+          </div>
+
+          {isOwner && (
+            <div className="flex items-center gap-2">
+              <Link
+                to={`/projects/${project._id}/edit`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/25 bg-velvet-elevated hover:bg-velvet-bg px-4 py-1.5 text-xs font-medium text-velvet-ink transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Edit</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-rose/35 bg-velvet-rose/10 hover:bg-velvet-rose/20 px-4 py-1.5 text-xs font-medium text-velvet-rose transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <h1 className="font-serif italic text-4xl sm:text-5xl font-normal text-velvet-ink wrap-break-word">
+            {project.name}
+          </h1>
+          <p className="text-sm sm:text-base leading-relaxed text-velvet-body whitespace-pre-line wrap-break-word">
+            {project.description}
+          </p>
+        </div>
+
+        {(safeRepo || safeLive) && (
+          <div className="flex flex-wrap gap-3 pt-1">
+            {safeRepo && (
+              <a
+                href={safeRepo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-surface hover:bg-velvet-elevated px-4 py-2 font-mono text-xs text-velvet-ink transition-colors"
+              >
+                <GitBranch className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                <span>GitHub repo</span>
+                <ExternalLink className="w-3 h-3 text-velvet-subtle" aria-hidden="true" />
+              </a>
+            )}
+            {safeLive && (
+              <a
+                href={safeLive}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-2 font-mono text-xs font-semibold text-velvet-lavender-ink transition-colors"
+              >
+                <span>Live demo</span>
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        )}
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+        <div className="md:col-span-7 space-y-8">
+          <SkillBadgeList
+            title="Required skills"
+            items={project.requiredSkills}
+            emptyText="No specific skills listed yet."
+          />
+          <SkillBadgeList
+            title="Technologies"
+            items={project.technologies}
+            emptyText="No technologies listed yet."
+            accent="rose"
+          />
+        </div>
+
+        <aside className="md:col-span-5 space-y-6">
+          {project.owner && (
+            <section className="rounded-2xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-3">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+                Project owner
+              </h2>
+              <Link
+                to={`/developers/${project.owner._id}`}
+                className="flex items-center gap-3 rounded-xl p-2 -m-2 hover:bg-velvet-elevated/80 transition-colors"
+              >
+                <span className="w-10 h-10 rounded-full overflow-hidden border border-velvet-line/30 bg-velvet-lavender/15 flex items-center justify-center shrink-0">
+                  {project.owner.avatar ? (
+                    <img
+                      src={project.owner.avatar}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-mono text-xs font-semibold text-velvet-lavender">
+                      {getInitials(project.owner.name)}
+                    </span>
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-velvet-ink truncate">
+                    {project.owner.name}
+                  </p>
+                  <p className="font-mono text-[11px] text-velvet-subtle">
+                    View public profile →
+                  </p>
+                </div>
+              </Link>
+            </section>
+          )}
+
+          <section className="rounded-2xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+                Team members
+              </h2>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-velvet-lavender">
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                {memberCount} / {project.maxTeamSize}
+              </span>
+            </div>
+
+            <ul className="divide-y divide-velvet-line/10">
+              {(project.members || []).map((member) => (
+                <li key={member._id} className="py-3 first:pt-0 last:pb-0">
+                  <Link
+                    to={`/developers/${member._id}`}
+                    className="flex items-center gap-3 rounded-xl p-1.5 -m-1.5 hover:bg-velvet-elevated/70 transition-colors"
+                  >
+                    <span className="w-9 h-9 rounded-full overflow-hidden border border-velvet-line/25 bg-velvet-lavender/12 flex items-center justify-center shrink-0">
+                      {member.avatar ? (
+                        <img
+                          src={member.avatar}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="font-mono text-[11px] font-semibold text-velvet-lavender">
+                          {getInitials(member.name)}
+                        </span>
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-velvet-ink truncate">
+                        {member.name}
+                      </p>
+                      {member.skills?.length > 0 && (
+                        <p className="font-mono text-[11px] text-velvet-subtle truncate">
+                          {member.skills.slice(0, 3).join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete this project?"
+        description={`"${project.name}" will be permanently removed. This action cannot be undone.`}
+        confirmLabel={deleting ? "Deleting..." : "Delete project"}
+        busy={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </main>
+  );
+}
+
+export default ProjectDetail;

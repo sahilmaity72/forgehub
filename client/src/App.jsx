@@ -10,6 +10,11 @@ import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
 import DeveloperProfile from "./pages/DeveloperProfile";
+import Projects from "./pages/Projects";
+import CreateProject from "./pages/CreateProject";
+import ProjectDetail from "./pages/ProjectDetail";
+import EditProject from "./pages/EditProject";
+import MyProjects from "./pages/MyProjects";
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
@@ -79,6 +84,47 @@ function App() {
             element={
               <ProtectedRoute>
                 <DeveloperProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/projects"
+            element={
+              <ProtectedRoute>
+                <Projects />
+              </ProtectedRoute>
+            }
+          />
+          {/* Keep /projects/new BEFORE /projects/:id so "new" isn't treated as an ID. */}
+          <Route
+            path="/projects/new"
+            element={
+              <ProtectedRoute>
+                <CreateProject />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/projects/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EditProject />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/projects/:id"
+            element={
+              <ProtectedRoute>
+                <ProjectDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-projects"
+            element={
+              <ProtectedRoute>
+                <MyProjects />
               </ProtectedRoute>
             }
           />

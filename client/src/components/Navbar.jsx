@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
@@ -51,9 +51,31 @@ function Navbar() {
 
         {/* Avoid flashing Login/Sign up while checking a saved token on refresh. */}
         {!loading && (
-          <div className="flex items-center gap-4 text-sm min-w-0">
+          <div className="flex items-center gap-4 sm:gap-5 text-sm min-w-0">
             {user ? (
-              <div className="relative" ref={menuRef}>
+              <>
+                <div className="hidden sm:flex items-center gap-1">
+                  {[
+                    { to: "/projects", label: "Projects" },
+                    { to: "/my-projects", label: "My projects" },
+                  ].map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50 ${
+                          isActive
+                            ? "bg-velvet-lavender/14 text-velvet-ink"
+                            : "text-velvet-muted hover:text-velvet-ink"
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
+
+                <div className="relative" ref={menuRef}>
                 <button
                   type="button"
                   onClick={() => setMenuOpen((prev) => !prev)}
@@ -108,6 +130,22 @@ function Navbar() {
                       <LayoutDashboard className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
                       <span>Dashboard</span>
                     </Link>
+                    <Link
+                      role="menuitem"
+                      to="/projects"
+                      onClick={() => setMenuOpen(false)}
+                      className="sm:hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <span>Projects</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/my-projects"
+                      onClick={() => setMenuOpen(false)}
+                      className="sm:hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <span>My projects</span>
+                    </Link>
                     <div className="my-1 h-px bg-velvet-line/12" />
                     <button
                       role="menuitem"
@@ -121,6 +159,7 @@ function Navbar() {
                   </div>
                 )}
               </div>
+              </>
             ) : (
               <>
                 <Link

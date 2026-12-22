@@ -1,8 +1,19 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Calendar, Mail, ShieldCheck, User } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  FolderGit2,
+  Mail,
+  Plus,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { getMyProjects } from "../services/projectService";
 import { computeProfileCompleteness } from "../utils/profileUtils";
 import CompletenessRing from "../components/profile/CompletenessRing";
+import StatusPill from "../components/projects/StatusPill";
 
 function formatJoinDate(dateString) {
   if (!dateString) return "Unavailable";
@@ -18,13 +29,32 @@ function formatJoinDate(dateString) {
 function Dashboard() {
   const { user } = useAuth();
   const { percent, missing } = computeProfileCompleteness(user);
+  const [projects, setProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsError, setProjectsError] = useState("");
+
+  useEffect(() => {
+    let isActive = true;
+    async function load() {
+      setProjectsLoading(true);
+      setProjectsError("");
+      try {
+        const data = await getMyProjects();
+        if (isActive) setProjects(data.projects || []);
+      } catch {
+        if (isActive) setProjectsError("Could not load your projects.");
+      } finally {
+        if (isActive) setProjectsLoading(false);
+      }
+    }
+    load();
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const details = [
-    {
-      label: "Email",
-      value: user?.email || "Unavailable",
-      icon: Mail,
-    },
+    { label: "Email", value: user?.email || "Unavailable", icon: Mail },
     {
       label: "Role",
       value: user?.role || "Unavailable",
@@ -37,6 +67,8 @@ function Dashboard() {
       icon: Calendar,
     },
   ];
+
+  const recentProjects = projects.slice(0, 3);
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
@@ -131,6 +163,79 @@ function Dashboard() {
             </Link>
           </section>
         )}
+
+        <section className="rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 sm:p-7 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <FolderGit2
+                className="w-4 h-4 text-velvet-lavender"
+                aria-hidden="true"
+              />
+              <h2 className="text-base font-medium text-velvet-ink">
+                Your projects
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {projects.length > 0 && (
+                <Link
+                  to="/my-projects"
+                  className="text-xs text-velvet-muted hover:text-velvet-ink transition-colors"
+                >
+                  View all
+                </Link>
+              )}
+              <Link
+                to="/projects/new"
+                className="inline-flex items-center gap-1.5 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-1.5 text-xs font-semibold text-velvet-lavender-ink transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Create project</span>
+              </Link>
+            </div>
+          </div>
+
+          {projectsLoading ? (
+            <p className="text-xs text-velvet-muted">Loading projects...</p>
+          ) : projectsError ? (
+            <p role="alert" className="text-xs text-velvet-rose">
+              {projectsError}
+            </p>
+          ) : recentProjects.length === 0 ? (
+            <p className="text-sm text-velvet-muted">
+              You haven't created or joined any projects yet. Start one or{" "}
+              <Link
+                to="/projects"
+                className="text-velvet-lavender hover:text-velvet-ink underline underline-offset-4"
+              >
+                explore open teams
+              </Link>
+              .
+            </p>
+          ) : (
+            <ul className="divide-y divide-velvet-line/10 border-t border-velvet-line/10">
+              {recentProjects.map((project) => (
+                <li key={project._id}>
+                  <Link
+                    to={`/projects/${project._id}`}
+                    className="py-3.5 flex flex-wrap items-center justify-between gap-3 hover:text-velvet-lavender transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-velvet-ink truncate">
+                        {project.name}
+                      </p>
+                      <p className="font-mono text-[11px] text-velvet-subtle capitalize">
+                        {project.myRole} · {project.memberCount} /{" "}
+                        {project.maxTeamSize} members
+                      </p>
+                    </div>
+                    <StatusPill status={project.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );
