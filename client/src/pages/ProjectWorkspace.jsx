@@ -40,6 +40,7 @@ import TaskFilters from "../components/tasks/TaskFilters";
 import BoardSkeleton from "../components/tasks/BoardSkeleton";
 import ChatPanel from "../components/chat/ChatPanel";
 import ProjectRepoCard from "../components/github/ProjectRepoCard";
+import ShowcaseVisibilityToggle from "../components/showcase/ShowcaseVisibilityToggle";
 
 function ProjectWorkspace() {
   const { id } = useParams();
@@ -635,6 +636,15 @@ function ProjectWorkspace() {
               ))}
             </div>
           </section>
+
+          <ShowcaseVisibilityToggle
+            projectId={project._id}
+            initialHidden={Boolean(
+              (project.memberRoles || []).find(
+                (entry) => String(entry.user) === String(user?._id)
+              )?.hideFromShowcase
+            )}
+          />
         </div>
       ) : activeTab === "chat" ? (
         <ChatPanel

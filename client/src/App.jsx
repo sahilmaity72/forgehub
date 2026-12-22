@@ -30,6 +30,9 @@ const MyRequests = lazy(() => import("./pages/MyRequests"));
 const ProjectWorkspace = lazy(() => import("./pages/ProjectWorkspace"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const NotificationSettings = lazy(() => import("./pages/NotificationSettings"));
+const Showcase = lazy(() => import("./pages/Showcase"));
+const ShowcaseDetail = lazy(() => import("./pages/ShowcaseDetail"));
+const Bookmarks = lazy(() => import("./pages/Bookmarks"));
 
 function PageLoader() {
   return (
@@ -118,6 +121,16 @@ function App() {
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/showcase" element={<Showcase />} />
+              <Route path="/showcase/:slug" element={<ShowcaseDetail />} />
+              <Route
+                path="/bookmarks"
+                element={
+                  <ProtectedRoute>
+                    <Bookmarks />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/login"
                 element={

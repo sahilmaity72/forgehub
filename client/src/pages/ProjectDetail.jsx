@@ -32,6 +32,7 @@ import JoinButton from "../components/collaboration/JoinButton";
 import RoleBadge from "../components/collaboration/RoleBadge";
 import ProjectRepoCard from "../components/github/ProjectRepoCard";
 import ConnectRepoDialog from "../components/github/ConnectRepoDialog";
+import ShowcaseEditor from "../components/showcase/ShowcaseEditor";
 
 function ProjectDetail() {
   const { id } = useParams();
@@ -497,6 +498,19 @@ function ProjectDetail() {
           </section>
         </aside>
       </div>
+
+      {/* UI convenience only: owner-only editing/publishing is enforced on the server (403). */}
+      {isOwner && (
+        <section aria-labelledby="showcase-heading" className="space-y-4">
+          <h2
+            id="showcase-heading"
+            className="font-mono text-xs uppercase tracking-widest text-velvet-subtle"
+          >
+            Public showcase
+          </h2>
+          <ShowcaseEditor project={project} />
+        </section>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

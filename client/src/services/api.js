@@ -77,10 +77,11 @@ api.interceptors.response.use(
     const isAuthFormRequest =
       requestUrl.includes("/auth/login") ||
       requestUrl.includes("/auth/register");
+    const skipAuthRedirect = Boolean(error.config?.skipAuthRedirect);
 
     error.normalized = normalizeApiError(error);
 
-    if (error.response?.status === 401 && !isAuthFormRequest) {
+    if (error.response?.status === 401 && !isAuthFormRequest && !skipAuthRedirect) {
       localStorage.removeItem(TOKEN_KEY);
       // Guard against reloading if the user is already on /login.
       if (window.location.pathname !== "/login") {

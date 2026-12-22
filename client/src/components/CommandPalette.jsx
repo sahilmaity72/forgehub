@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Bookmark,
   Compass,
   FolderGit2,
   Home,
@@ -18,6 +19,8 @@ import { useAuth } from "../context/AuthContext";
 
 const AUTH_COMMANDS = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, keywords: "home overview tasks" },
+  { label: "Public showcase", path: "/showcase", icon: Sparkles, keywords: "gallery completed shipped" },
+  { label: "Bookmarks", path: "/bookmarks", icon: Bookmark, keywords: "saved favorites showcase" },
   { label: "Explore projects", path: "/projects", icon: Compass, keywords: "discover browse teams" },
   { label: "Best-matching projects", path: "/projects?sort=match", icon: Sparkles, keywords: "smart match compatibility" },
   { label: "Create new project", path: "/projects/new", icon: Plus, keywords: "new launch start" },
@@ -29,6 +32,7 @@ const AUTH_COMMANDS = [
 
 const PUBLIC_COMMANDS = [
   { label: "Home", path: "/", icon: Home, keywords: "landing" },
+  { label: "Public showcase", path: "/showcase", icon: Sparkles, keywords: "gallery completed shipped" },
   { label: "Log in", path: "/login", icon: LogIn, keywords: "signin auth" },
   { label: "Sign up", path: "/register", icon: UserPlus, keywords: "create account register" },
 ];

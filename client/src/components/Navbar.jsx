@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
+import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { getPendingCount } from "../services/requestService";
@@ -90,6 +90,7 @@ function Navbar({ onOpenCommandPalette }) {
               <>
                 <div className="hidden sm:flex items-center gap-1">
                   {[
+                    { to: "/showcase", label: "Showcase" },
                     { to: "/projects", label: "Projects" },
                     { to: "/my-projects", label: "My projects" },
                     { to: "/my-requests", label: "Requests", badge: badgeCount },
@@ -175,12 +176,29 @@ function Navbar({ onOpenCommandPalette }) {
                     </Link>
                     <Link
                       role="menuitem"
+                      to="/bookmarks"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <Bookmark className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                      <span>Bookmarks</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
                       to="/settings/notifications"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
                     >
                       <Bell className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
                       <span>Notification settings</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/showcase"
+                      onClick={() => setMenuOpen(false)}
+                      className="sm:hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <span>Showcase</span>
                     </Link>
                     <Link
                       role="menuitem"
@@ -227,6 +245,12 @@ function Navbar({ onOpenCommandPalette }) {
               </>
             ) : (
               <>
+                <Link
+                  to="/showcase"
+                  className="text-velvet-muted hover:text-velvet-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
+                >
+                  Showcase
+                </Link>
                 <Link
                   to="/login"
                   className="text-velvet-muted hover:text-velvet-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
