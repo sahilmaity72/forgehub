@@ -119,6 +119,17 @@ export function buildNotification(type, ctx = {}) {
         data: { projectId, count },
       };
 
+    case "showcase:milestone": {
+      const slug = typeof ctx.slug === "string" ? ctx.slug.trim() : "";
+      if (!slug) return { error: "slug is required" };
+      return {
+        title: "Showcase milestone",
+        body: `Your showcase ${projectName} reached ${count} ${count === 1 ? "like" : "likes"}!`,
+        link: `/showcase/${slug}`,
+        data: hasValidId(projectId) ? { projectId, count } : { count },
+      };
+    }
+
     default:
       return { error: `Unknown notification type: ${String(type)}` };
   }

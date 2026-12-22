@@ -11,7 +11,9 @@
     "test": "node --test",
     "test:sockets": "node scripts/socketSmokeTest.mjs",
     "test:github": "node scripts/githubSmoke.mjs",
-    "test:notifications": "node scripts/notificationSmokeTest.mjs"
+    "test:notifications": "node scripts/notificationSmokeTest.mjs",
+    "test:showcase": "node scripts/showcaseSmokeTest.mjs",
+    "repair:showcase-counts": "node scripts/repairShowcaseCounts.js"
   },
   "keywords": [],
   "author": "",

@@ -22,3 +22,19 @@ export function parsePagination(query = {}, options = {}) {
 
   return { page, limit, skip };
 }
+
+export function clampPage(page, limit, { maxPage = 100, maxLimit = 24 } = {}) {
+  const safeLimit = Math.min(maxLimit, parsePositiveInt(limit, DEFAULT_LIMIT));
+  const safePage = Math.min(maxPage, parsePositiveInt(page, DEFAULT_PAGE));
+  return {
+    page: safePage,
+    limit: safeLimit,
+    skip: (safePage - 1) * safeLimit,
+  };
+}
+
+export function totalPages(total, limit) {
+  const safeTotal = Math.max(0, Number(total) || 0);
+  const safeLimit = Math.max(1, Number(limit) || 1);
+  return Math.ceil(safeTotal / safeLimit);
+}

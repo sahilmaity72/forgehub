@@ -9,6 +9,7 @@ import requestRoutes from "./routes/requestRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import githubRoutes from "./routes/githubRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import showcaseRoutes from "./routes/showcaseRoutes.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
 
 function parseAllowedOrigins() {
@@ -62,10 +63,10 @@ export function createApp(options = {}) {
 
   const app = express();
 
-  if (process.env.NODE_ENV === "production") {
-    // Behind a reverse proxy (Render/Railway/etc.) trust the first hop for client IP.
-    app.set("trust proxy", 1);
-  }
+  // Trust proxy hop count so req.ip reflects real visitor IP behind a reverse proxy.
+  // Wrong setting: `false` behind a proxy lumps everyone into one IP rate-limit bucket;
+  // `true` blindly lets attackers spoof X-Forwarded-For to bypass limits.
+  app.set("trust proxy", Number(process.env.TRUST_PROXY) || false);
 
   // Security headers (CSP disabled for pure JSON API responses).
   app.use(
@@ -118,6 +119,7 @@ export function createApp(options = {}) {
   app.use("/api/tasks", taskRoutes);
   app.use("/api/github", githubRoutes);
   app.use("/api/notifications", notificationRoutes);
+  app.use("/api/showcase", showcaseRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

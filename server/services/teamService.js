@@ -57,3 +57,15 @@ export async function changeRole(projectId, userId, role) {
     { returnDocument: "after" }
   );
 }
+
+/**
+ * Toggle whether a team member appears on the project's public showcase page.
+ * Kept in teamService so only one module modifies memberRoles entries.
+ */
+export async function setShowcaseVisibility(projectId, userId, hidden) {
+  return Project.findOneAndUpdate(
+    { _id: projectId, "memberRoles.user": userId },
+    { $set: { "memberRoles.$.hideFromShowcase": Boolean(hidden) } },
+    { returnDocument: "after" }
+  );
+}

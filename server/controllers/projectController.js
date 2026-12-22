@@ -6,6 +6,7 @@ import Message from "../models/Message.js";
 import Notification from "../models/Notification.js";
 import { parseGithubRepo } from "../utils/githubParsers.js";
 import { fetchRepo, fetchRepoLanguages } from "../services/githubService.js";
+import { deleteShowcaseAndChildren } from "../services/showcaseService.js";
 import { sendGithubError } from "./githubController.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
@@ -329,6 +330,7 @@ export const deleteProject = async (req, res, next) => {
       Task.deleteMany({ project: deleted._id }),
       Message.deleteMany({ project: deleted._id }),
       Notification.deleteMany({ project: deleted._id }),
+      deleteShowcaseAndChildren(deleted._id),
     ]);
 
     return res.status(200).json({ message: "Project deleted" });

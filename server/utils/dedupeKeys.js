@@ -22,4 +22,5 @@ export const dedupeKeys = {
     `task:due-soon:${String(taskId)}:${String(dueDateISO).slice(0, 10)}`,
   overdue: (taskId) => `task:overdue:${String(taskId)}`,
   chatUnread: (projectId) => `chat:${String(projectId)}`,
+  milestone: (showcaseId, count) => `milestone:${String(showcaseId)}:${count}`,
 };

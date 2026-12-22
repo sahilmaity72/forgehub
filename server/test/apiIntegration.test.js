@@ -7,27 +7,31 @@ import User from "../models/User.js";
 import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
 import Task from "../models/Task.js";
-import { login, register } from "../controllers/authController.js";
-import { protect } from "../middleware/authMiddleware.js";
-import {
+
+// Isolated controller/middleware tests: never connect to MONGO_URI.
+// Set env vars BEFORE importing controllers dynamically, because static ES module
+// imports are hoisted and run before top-level code — and projectController ->
+// showcaseService -> config/cloudinary.js throws if NODE_ENV !== "test".
+process.env.NODE_ENV = "test";
+process.env.JWT_SECRET = "isolated-test-secret-key-for-forgehub-unit-tests";
+
+const { login, register } = await import("../controllers/authController.js");
+const { protect } = await import("../middleware/authMiddleware.js");
+const {
   createProject,
   deleteProject,
   updateProject,
-} from "../controllers/projectController.js";
-import {
+} = await import("../controllers/projectController.js");
+const {
   acceptRequest,
   createRequest,
-} from "../controllers/requestController.js";
-import { updateMemberRole } from "../controllers/teamController.js";
-import {
+} = await import("../controllers/requestController.js");
+const { updateMemberRole } = await import("../controllers/teamController.js");
+const {
   createTask,
   deleteTask,
   updateTask,
-} from "../controllers/taskController.js";
-
-// Isolated controller/middleware tests: never connect to MONGO_URI.
-process.env.NODE_ENV = "test";
-process.env.JWT_SECRET = "isolated-test-secret-key-for-forgehub-unit-tests";
+} = await import("../controllers/taskController.js");
 
 function makeRes() {
   return {

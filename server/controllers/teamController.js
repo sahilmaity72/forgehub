@@ -100,6 +100,8 @@ export const removeMember = async (req, res, next) => {
       return res.status(404).json({ message: "Member not found on this team" });
     }
 
+    // Note: Public showcase member lists are read live from Project.members,
+    // so removing a member here automatically removes them from the public showcase.
     const updated = await releaseSlot(req.project._id, userId);
     if (!updated) {
       return res.status(404).json({ message: "Project not found" });

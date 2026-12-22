@@ -35,6 +35,19 @@ import {
   updateTask,
 } from "../controllers/taskController.js";
 import { listMessages } from "../controllers/messageController.js";
+import { handleScreenshotUpload } from "../middleware/screenshotUpload.js";
+import {
+  deleteOwnerShowcase,
+  deleteShowcaseScreenshot,
+  getOwnerShowcase,
+  publishOwnerShowcase,
+  reorderShowcaseScreenshots,
+  saveOwnerShowcase,
+  unpublishOwnerShowcase,
+  updateMyShowcaseVisibility,
+  updateShowcaseScreenshot,
+  uploadShowcaseScreenshot,
+} from "../controllers/showcaseOwnerController.js";
 
 const router = express.Router();
 
@@ -84,5 +97,17 @@ router.get("/:id/messages", loadProject, requireMember, listMessages);
 router.get("/:id/github", loadProject, getProjectGithub);
 router.put("/:id/github", loadProject, requireOwner, connectProjectGithub);
 router.delete("/:id/github", loadProject, requireOwner, disconnectProjectGithub);
+
+// Project-scoped showcase owner routes (plus member-only visibility toggle)
+router.get("/:id/showcase", loadProject, requireOwner, getOwnerShowcase);
+router.put("/:id/showcase", loadProject, requireOwner, saveOwnerShowcase);
+router.delete("/:id/showcase", loadProject, requireOwner, deleteOwnerShowcase);
+router.post("/:id/showcase/publish", loadProject, requireOwner, publishOwnerShowcase);
+router.post("/:id/showcase/unpublish", loadProject, requireOwner, unpublishOwnerShowcase);
+router.patch("/:id/showcase/visibility", loadProject, requireMember, updateMyShowcaseVisibility);
+router.put("/:id/showcase/screenshots/order", loadProject, requireOwner, reorderShowcaseScreenshots);
+router.post("/:id/showcase/screenshots", loadProject, requireOwner, handleScreenshotUpload, uploadShowcaseScreenshot);
+router.patch("/:id/showcase/screenshots/:shotId", loadProject, requireOwner, updateShowcaseScreenshot);
+router.delete("/:id/showcase/screenshots/:shotId", loadProject, requireOwner, deleteShowcaseScreenshot);
 
 export default router;

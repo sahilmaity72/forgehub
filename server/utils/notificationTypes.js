@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = Object.freeze([
   "task:due-soon",
   "task:overdue",
   "chat:unread",
+  "showcase:milestone",
 ]);
 
 export const NOTIFICATION_CATEGORIES = Object.freeze([
@@ -31,6 +32,8 @@ const TYPE_TO_CATEGORY = Object.freeze({
   "task:due-soon": "deadlines",
   "task:overdue": "deadlines",
   "chat:unread": "chat",
+  // Reuse the existing "team" category so preference screens need no schema change.
+  "showcase:milestone": "team",
 });
 
 export const DEFAULT_PREFERENCES = Object.freeze({
