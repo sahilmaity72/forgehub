@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "seed:projects": "node utils/seedProjects.js",
     "migrate:team-roles": "node utils/backfillMemberRoles.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:sockets": "node scripts/socketSmokeTest.mjs"
   },
   "keywords": [],
   "author": "",
@@ -23,9 +24,11 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.0",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4"
   }
 }

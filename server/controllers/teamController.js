@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import Task from "../models/Task.js";
 import { changeRole, releaseSlot } from "../services/teamService.js";
+import { emitToProject, forceLeaveProject } from "../services/realtime.js";
+import { EVENTS } from "../sockets/events.js";
 import { validateRoleUpdate } from "../utils/requestValidators.js";
 
 export const getTeam = async (req, res, next) => {
@@ -59,6 +61,10 @@ export const updateMemberRole = async (req, res, next) => {
       return res.status(404).json({ message: "Member role entry not found" });
     }
 
+    emitToProject(req.project._id, EVENTS.TEAM_CHANGED, {
+      projectId: String(req.project._id),
+    });
+
     return res.status(200).json({ userId, role: updates.role });
   } catch (error) {
     return next(error);
@@ -101,6 +107,13 @@ export const removeMember = async (req, res, next) => {
       { project: req.project._id, assignee: userId },
       { $set: { assignee: null } }
     );
+
+    // Kick their open sockets out of the chat room, then tell remaining members.
+    await forceLeaveProject(req.project._id, userId);
+    emitToProject(req.project._id, EVENTS.TEAM_CHANGED, {
+      projectId: String(req.project._id),
+    });
+
     return res.status(200).json({
       message: isSelf ? "Left the team" : "Member removed",
       memberCount: updated.members?.length ?? 0,

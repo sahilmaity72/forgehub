@@ -3,6 +3,8 @@ import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
 import { calculateCompatibility } from "../services/matchingService.js";
 import { claimSlot } from "../services/teamService.js";
+import { emitToProject } from "../services/realtime.js";
+import { EVENTS } from "../sockets/events.js";
 import { parsePagination } from "../utils/pagination.js";
 import {
   parseRequestStatusFilter,
@@ -146,6 +148,10 @@ export const acceptRequest = async (req, res, next) => {
           message: "Team is full, not recruiting, or applicant is already a member",
         });
       }
+
+      emitToProject(project._id, EVENTS.TEAM_CHANGED, {
+        projectId: String(project._id),
+      });
 
       // Phase 10: notify the applicant here that their request was accepted
       return res.status(200).json({

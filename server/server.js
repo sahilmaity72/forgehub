@@ -1,16 +1,23 @@
 import "dotenv/config";
+import http from "node:http";
 import mongoose from "mongoose";
 import app from "./app.js";
+import { initSocket } from "./sockets/index.js";
 
 const PORT = process.env.PORT || 5000;
 
-let server;
+// Socket.IO needs the raw Node HTTP server so it can intercept HTTP `Upgrade`
+// handshakes on the same port as Express (an Express `app` is just a request
+// handler function, not a TCP/HTTP server).
+const server = http.createServer(app);
+initSocket(server);
 
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("MongoDB connected");
-    server = app.listen(PORT, () => {
+    // Only start accepting HTTP + WebSocket traffic after MongoDB is ready.
+    server.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });
   })
@@ -21,13 +28,9 @@ mongoose
 
 function shutdown(signal) {
   console.log(`${signal} received, shutting down gracefully`);
-  if (server) {
-    server.close(() => {
-      mongoose.disconnect().finally(() => process.exit(0));
-    });
-  } else {
+  server.close(() => {
     mongoose.disconnect().finally(() => process.exit(0));
-  }
+  });
 }
 
 process.on("unhandledRejection", (reason) => {

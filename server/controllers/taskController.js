@@ -17,6 +17,8 @@ import {
   nextColumnPosition,
   withOverdue,
 } from "../services/taskService.js";
+import { emitToProject } from "../services/realtime.js";
+import { EVENTS } from "../sockets/events.js";
 
 const MAX_TASKS_PER_PROJECT = 300;
 
@@ -63,6 +65,10 @@ export const createTask = async (req, res, next) => {
     await task.populate("createdBy", "name");
 
     // Phase 10: notify the assignee here
+    emitToProject(req.project._id, EVENTS.TASKS_CHANGED, {
+      projectId: String(req.project._id),
+      actorId: String(req.user._id),
+    });
     return res.status(201).json(task);
   } catch (error) {
     return next(error);
@@ -172,6 +178,11 @@ export const updateTask = async (req, res, next) => {
       // Phase 10: notify the assignee here
     }
 
+    emitToProject(req.project._id, EVENTS.TASKS_CHANGED, {
+      projectId: String(req.project._id),
+      actorId: String(req.user._id),
+    });
+
     return res.status(200).json(task);
   } catch (error) {
     return next(error);
@@ -195,6 +206,11 @@ export const moveTask = async (req, res, next) => {
     const columnOrder = await moveTaskInColumn(task, updates.status, updates.index);
     await task.populate("assignee", "name avatar");
     await task.populate("createdBy", "name");
+
+    emitToProject(req.project._id, EVENTS.TASKS_CHANGED, {
+      projectId: String(req.project._id),
+      actorId: String(req.user._id),
+    });
 
     return res.status(200).json({ task, columnOrder });
   } catch (error) {
@@ -222,6 +238,10 @@ export const deleteTask = async (req, res, next) => {
     }
 
     await task.deleteOne();
+    emitToProject(req.project._id, EVENTS.TASKS_CHANGED, {
+      projectId: String(req.project._id),
+      actorId: String(req.user._id),
+    });
     return res.status(200).json({ message: "Task deleted" });
   } catch (error) {
     return next(error);

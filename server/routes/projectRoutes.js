@@ -31,6 +31,7 @@ import {
   moveTask,
   updateTask,
 } from "../controllers/taskController.js";
+import { listMessages } from "../controllers/messageController.js";
 
 const router = express.Router();
 
@@ -72,5 +73,8 @@ router.post("/:id/tasks", loadProject, requireMember, createTask);
 router.patch("/:id/tasks/:taskId/move", loadProject, requireMember, moveTask);
 router.patch("/:id/tasks/:taskId", loadProject, requireMember, updateTask);
 router.delete("/:id/tasks/:taskId", loadProject, requireMember, deleteTask);
+
+// Project-scoped chat history (members only)
+router.get("/:id/messages", loadProject, requireMember, listMessages);
 
 export default router;

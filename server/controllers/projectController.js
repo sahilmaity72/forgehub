@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
 import Task from "../models/Task.js";
+import Message from "../models/Message.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
 import {
@@ -314,6 +315,7 @@ export const deleteProject = async (req, res, next) => {
     await Promise.all([
       CollaborationRequest.deleteMany({ project: deleted._id }),
       Task.deleteMany({ project: deleted._id }),
+      Message.deleteMany({ project: deleted._id }),
     ]);
 
     return res.status(200).json({ message: "Project deleted" });
