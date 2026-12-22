@@ -74,6 +74,7 @@ function Register() {
       navigate("/dashboard", { replace: true });
     } catch (error) {
       const message =
+        error.normalized?.message ||
         error.response?.data?.message ||
         "Could not create account. Please try again.";
       setServerError(message);
@@ -85,21 +86,21 @@ function Register() {
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 relative overflow-hidden">
       <div aria-hidden="true" className="velvet-mesh pointer-events-none absolute inset-0 opacity-70" />
-      <div className="relative w-full max-w-md bg-[#191525]/70 backdrop-blur-xl border border-[#d8c6ff]/16 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/40">
-        <h1 className="text-3xl font-medium tracking-[-0.02em] text-[#f7f4fc] text-center">
+      <div className="relative w-full max-w-md bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/40">
+        <h1 className="text-3xl font-medium tracking-[-0.02em] text-velvet-ink text-center">
           Create your{" "}
-          <span className="font-serif italic font-normal text-[#dfd2ff]">account</span>
+          <span className="font-serif italic font-normal text-velvet-lavender">account</span>
         </h1>
-        <p className="mt-2 text-sm text-[#aea5c4] text-center">
+        <p className="mt-2 text-sm text-velvet-muted text-center">
           Join ForgeHub to find teammates and build together.
         </p>
 
         {serverError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2 rounded-xl border border-[#f6c6db]/35 bg-[#f6c6db]/10 px-3.5 py-2.5 text-sm text-[#f6c6db]"
+            className="mt-6 flex items-start gap-2 rounded-xl border border-velvet-rose/35 bg-velvet-rose/10 px-3.5 py-2.5 text-sm text-velvet-rose"
           >
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{serverError}</span>
           </div>
         )}
@@ -108,7 +109,7 @@ function Register() {
           <div>
             <label
               htmlFor="register-name"
-              className="block text-sm font-medium text-[#d6cde8] mb-1.5"
+              className="block text-sm font-medium text-velvet-body mb-1.5"
             >
               Full name
             </label>
@@ -122,12 +123,12 @@ function Register() {
               placeholder="Alex Rivera"
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? "register-name-error" : undefined}
-              className="w-full rounded-xl bg-[#0e0c15]/80 border border-[#d8c6ff]/20 px-3.5 py-2.5 text-sm text-[#f7f4fc] placeholder-[#7a7091] focus:outline-none focus:border-[#dfd2ff] focus:ring-1 focus:ring-[#dfd2ff]/60"
+              className="w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 text-sm text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
             />
             {errors.name && (
               <p
                 id="register-name-error"
-                className="mt-1.5 text-xs text-[#f6c6db]"
+                className="mt-1.5 text-xs text-velvet-rose"
               >
                 {errors.name}
               </p>
@@ -137,7 +138,7 @@ function Register() {
           <div>
             <label
               htmlFor="register-email"
-              className="block text-sm font-medium text-[#d6cde8] mb-1.5"
+              className="block text-sm font-medium text-velvet-body mb-1.5"
             >
               Email address
             </label>
@@ -153,12 +154,12 @@ function Register() {
               aria-describedby={
                 errors.email ? "register-email-error" : undefined
               }
-              className="w-full rounded-xl bg-[#0e0c15]/80 border border-[#d8c6ff]/20 px-3.5 py-2.5 text-sm text-[#f7f4fc] placeholder-[#7a7091] focus:outline-none focus:border-[#dfd2ff] focus:ring-1 focus:ring-[#dfd2ff]/60"
+              className="w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 text-sm text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
             />
             {errors.email && (
               <p
                 id="register-email-error"
-                className="mt-1.5 text-xs text-[#f6c6db]"
+                className="mt-1.5 text-xs text-velvet-rose"
               >
                 {errors.email}
               </p>
@@ -168,7 +169,7 @@ function Register() {
           <div>
             <label
               htmlFor="register-password"
-              className="block text-sm font-medium text-[#d6cde8] mb-1.5"
+              className="block text-sm font-medium text-velvet-body mb-1.5"
             >
               Password
             </label>
@@ -185,25 +186,25 @@ function Register() {
                 aria-describedby={
                   errors.password ? "register-password-error" : undefined
                 }
-                className="w-full rounded-xl bg-[#0e0c15]/80 border border-[#d8c6ff]/20 px-3.5 py-2.5 pr-10 text-sm text-[#f7f4fc] placeholder-[#7a7091] focus:outline-none focus:border-[#dfd2ff] focus:ring-1 focus:ring-[#dfd2ff]/60"
+                className="w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 pr-10 text-sm text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#9b90b5] hover:text-[#f7f4fc]"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-velvet-subtle hover:text-velvet-ink"
               >
                 {showPassword ? (
-                  <EyeOff className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
             {errors.password && (
               <p
                 id="register-password-error"
-                className="mt-1.5 text-xs text-[#f6c6db]"
+                className="mt-1.5 text-xs text-velvet-rose"
               >
                 {errors.password}
               </p>
@@ -213,18 +214,18 @@ function Register() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 rounded-full bg-[#dfd2ff] hover:bg-[#ece4ff] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold text-[#161124] shadow-lg shadow-[#7c5cbf]/20 transition-all"
+            className="w-full flex items-center justify-center gap-2 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold text-velvet-lavender-ink shadow-lg shadow-velvet-glow/20 transition-all"
           >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {submitting ? "Creating account..." : "Sign up"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#aea5c4]">
+        <p className="mt-6 text-center text-sm text-velvet-muted">
           Already have an account?{" "}
           <Link
             to="/login"
-            className="text-[#dfd2ff] hover:text-white font-medium"
+            className="text-velvet-lavender hover:text-velvet-ink font-medium"
           >
             Log in
           </Link>

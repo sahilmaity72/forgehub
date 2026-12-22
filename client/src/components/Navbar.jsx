@@ -59,7 +59,7 @@ function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 bg-velvet-bg/70 backdrop-blur-xl border-b border-velvet-line/10">
+    <nav aria-label="Primary navigation" className="sticky top-0 z-50 bg-velvet-bg/70 backdrop-blur-xl border-b border-velvet-line/10">
       <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
         <Link
           to="/"
@@ -104,6 +104,7 @@ function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-label="Account menu"
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
                   className="inline-flex items-center gap-2.5 rounded-full border border-velvet-line/20 bg-velvet-card/70 hover:bg-velvet-elevated pl-1.5 pr-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/60"

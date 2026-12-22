@@ -1,6 +1,8 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
@@ -24,7 +26,12 @@ function PublicOnlyRoute({ children }) {
   const location = useLocation();
 
   if (loading) {
-    return null;
+    return (
+      <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-3 text-velvet-muted">
+        <Loader2 className="w-6 h-6 animate-spin text-velvet-lavender" aria-hidden="true" />
+        <p className="text-sm">Restoring your session...</p>
+      </div>
+    );
   }
 
   if (user) {
@@ -35,11 +42,39 @@ function PublicOnlyRoute({ children }) {
   return children;
 }
 
+function NotFoundPage() {
+  return (
+    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-5 py-20 text-center">
+      <div className="max-w-md space-y-4">
+        <p className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+          404
+        </p>
+        <h1 className="text-3xl font-medium text-velvet-ink">
+          Page not{" "}
+          <span className="font-serif italic font-normal text-velvet-lavender">
+            found
+          </span>
+        </h1>
+        <p className="text-sm text-velvet-muted">
+          The page you are looking for does not exist or was moved.
+        </p>
+        <Link
+          to="/"
+          className="inline-block rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-5 py-2.5 text-xs font-semibold text-velvet-lavender-ink transition-colors"
+        >
+          Back to home
+        </Link>
+      </div>
+    </main>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-[#0e0c15] text-[#f7f4fc]">
+      <div className="min-h-screen bg-velvet-bg text-velvet-ink">
         <Navbar />
+        <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route
@@ -155,14 +190,16 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </ErrorBoundary>
         <Toaster
           position="top-right"
           toastOptions={{
             style: {
-              background: "#191525",
-              color: "#f7f4fc",
-              border: "1px solid rgba(216, 198, 255, 0.16)",
+              background: "var(--color-velvet-card)",
+              color: "var(--color-velvet-ink)",
+              border: "1px solid rgb(216 198 255 / 0.16)",
             },
           }}
         />

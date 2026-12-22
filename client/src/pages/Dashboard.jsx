@@ -60,6 +60,7 @@ function Dashboard() {
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [projectsError, setProjectsError] = useState("");
+  const [projectsReloadKey, setProjectsReloadKey] = useState(0);
 
   const [recommended, setRecommended] = useState([]);
   const [recLoading, setRecLoading] = useState(!hasNoSkills);
@@ -105,23 +106,23 @@ function Dashboard() {
 
   useEffect(() => {
     let isActive = true;
-    async function load() {
-      setProjectsLoading(true);
-      setProjectsError("");
-      try {
-        const data = await getMyProjects();
-        if (isActive) setProjects(data.projects || []);
-      } catch {
+    getMyProjects()
+      .then((data) => {
+        if (isActive) {
+          setProjects(data.projects || []);
+          setProjectsError("");
+        }
+      })
+      .catch(() => {
         if (isActive) setProjectsError("Could not load your projects.");
-      } finally {
+      })
+      .finally(() => {
         if (isActive) setProjectsLoading(false);
-      }
-    }
-    load();
+      });
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [projectsReloadKey]);
 
   useEffect(() => {
     if (hasNoSkills) return;
@@ -466,9 +467,20 @@ function Dashboard() {
           {projectsLoading ? (
             <p className="text-xs text-velvet-muted">Loading projects...</p>
           ) : projectsError ? (
-            <p role="alert" className="text-xs text-velvet-rose">
-              {projectsError}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-velvet-rose">{projectsError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setProjectsLoading(true);
+                  setProjectsError("");
+                  setProjectsReloadKey((k) => k + 1);
+                }}
+                className="text-velvet-lavender hover:text-velvet-ink underline underline-offset-4"
+              >
+                Retry
+              </button>
+            </div>
           ) : recentProjects.length === 0 ? (
             <p className="text-sm text-velvet-muted">
               You haven't created or joined any projects yet. Start one or{" "}

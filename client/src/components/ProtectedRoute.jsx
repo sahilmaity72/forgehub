@@ -9,8 +9,8 @@ function ProtectedRoute({ children }) {
   // Wait until AuthContext finishes verifying any saved token before redirecting.
   if (loading) {
     return (
-      <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-3 text-[#aea5c4]">
-        <Loader2 className="w-6 h-6 animate-spin text-[#dfd2ff]" />
+      <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-3 text-velvet-muted">
+        <Loader2 className="w-6 h-6 animate-spin text-velvet-lavender" aria-hidden="true" />
         <p className="text-sm">Restoring your session...</p>
       </div>
     );

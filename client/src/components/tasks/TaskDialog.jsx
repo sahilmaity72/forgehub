@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, Loader2, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, Trash2, X } from "lucide-react";
 import {
   TASK_COLUMNS,
   TASK_PRIORITIES,
@@ -40,11 +40,17 @@ function TaskDialog({
 
   useEffect(() => {
     if (!open || confirmDeleteOpen) return;
+    const previouslyFocused = document.activeElement;
     function handleKeyDown(event) {
       if (event.key === "Escape" && !saving) onClose();
     }
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+        previouslyFocused.focus();
+      }
+    };
   }, [open, confirmDeleteOpen, saving, onClose]);
 
   if (!open) return null;
@@ -116,17 +122,28 @@ function TaskDialog({
             <h2 id="task-dialog-title" className="text-xl font-medium text-velvet-ink">
               {isEdit ? "Edit task" : "New task"}
             </h2>
-            {/* UI convenience only: server enforces 403 unless owner or creator. */}
-            {isEdit && canDelete && (
+            <div className="flex items-center gap-2">
+              {/* UI convenience only: server enforces 403 unless owner or creator. */}
+              {isEdit && canDelete && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-full border border-velvet-rose/35 bg-velvet-rose/10 hover:bg-velvet-rose/20 px-3 py-1 text-xs font-medium text-velvet-rose transition-colors"
+                >
+                  <Trash2 className="w-3 h-3" aria-hidden="true" />
+                  <span>Delete</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-velvet-rose/35 bg-velvet-rose/10 hover:bg-velvet-rose/20 px-3 py-1 text-xs font-medium text-velvet-rose transition-colors"
+                onClick={onClose}
+                disabled={saving}
+                aria-label="Close dialog"
+                className="rounded-full p-1.5 text-velvet-muted hover:text-velvet-ink hover:bg-velvet-elevated disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender"
               >
-                <Trash2 className="w-3 h-3" aria-hidden="true" />
-                <span>Delete</span>
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
-            )}
+            </div>
           </div>
 
           {serverError && (
@@ -147,6 +164,7 @@ function TaskDialog({
             <input
               id="task-title"
               type="text"
+              autoFocus
               value={form.title}
               onChange={(e) => setField("title", e.target.value)}
               placeholder="Implement drag-and-drop move endpoint"
