@@ -1,9 +1,17 @@
 import api from "./api";
 
 export async function listProjects(params = {}, options = {}) {
+  // Passes all query params straight through, including sort=match.
   const response = await api.get("/projects", {
     params,
     signal: options.signal,
+  });
+  return response.data;
+}
+
+export async function getRecommended(limit = 6) {
+  const response = await api.get("/projects/recommended", {
+    params: { limit },
   });
   return response.data;
 }

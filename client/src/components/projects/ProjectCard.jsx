@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 import { getInitials } from "../../utils/profileUtils";
 import { formatCategory } from "../../utils/projectUtils";
 import StatusPill from "./StatusPill";
+import CompatibilityBadge from "../matching/CompatibilityBadge";
 
 function TagPreview({ items = [], tone = "lavender", maxVisible = 3 }) {
   if (!items.length) return null;
@@ -44,8 +45,9 @@ function ProjectCard({ project }) {
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <StatusPill status={project.status} />
-          {/* Reserved empty slot for Phase 5 compatibility badge */}
-          <div className="min-h-6 shrink-0" aria-hidden="true" />
+          <div className="min-h-6 shrink-0">
+            <CompatibilityBadge score={project.compatibility} />
+          </div>
         </div>
 
         <div className="space-y-2">

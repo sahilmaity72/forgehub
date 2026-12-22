@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertCircle,
   ArrowRight,
   Calendar,
   FolderGit2,
   Mail,
   Plus,
   ShieldCheck,
+  Sparkles,
   User,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { getMyProjects } from "../services/projectService";
+import { getMyProjects, getRecommended } from "../services/projectService";
 import { computeProfileCompleteness } from "../utils/profileUtils";
 import CompletenessRing from "../components/profile/CompletenessRing";
 import StatusPill from "../components/projects/StatusPill";
+import ProjectCard from "../components/projects/ProjectCard";
+import ProfileNudge from "../components/matching/ProfileNudge";
 
 function formatJoinDate(dateString) {
   if (!dateString) return "Unavailable";
@@ -26,12 +30,36 @@ function formatJoinDate(dateString) {
   });
 }
 
+function RecommendedSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="animate-pulse rounded-3xl border border-velvet-line/12 bg-velvet-card/55 p-6 space-y-4"
+    >
+      <div className="flex justify-between">
+        <div className="h-5 w-20 rounded-full bg-velvet-elevated" />
+        <div className="h-5 w-14 rounded-full bg-velvet-elevated" />
+      </div>
+      <div className="h-5 w-3/4 rounded-md bg-velvet-elevated" />
+      <div className="h-3.5 w-full rounded bg-velvet-elevated/80" />
+      <div className="h-3.5 w-2/3 rounded bg-velvet-elevated/80" />
+    </div>
+  );
+}
+
 function Dashboard() {
   const { user } = useAuth();
   const { percent, missing } = computeProfileCompleteness(user);
+  const hasNoSkills = !user?.skills?.length;
+
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [projectsError, setProjectsError] = useState("");
+
+  const [recommended, setRecommended] = useState([]);
+  const [recLoading, setRecLoading] = useState(!hasNoSkills);
+  const [recError, setRecError] = useState("");
+  const [recReloadKey, setRecReloadKey] = useState(0);
 
   useEffect(() => {
     let isActive = true;
@@ -52,6 +80,36 @@ function Dashboard() {
       isActive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (hasNoSkills) {
+      setRecommended([]);
+      setRecLoading(false);
+      return;
+    }
+
+    let isActive = true;
+    async function loadRecommended() {
+      setRecLoading(true);
+      setRecError("");
+      try {
+        const data = await getRecommended(6);
+        if (isActive) setRecommended(data.projects || []);
+      } catch (err) {
+        if (isActive) {
+          setRecError(
+            err.response?.data?.message || "Could not load recommendations."
+          );
+        }
+      } finally {
+        if (isActive) setRecLoading(false);
+      }
+    }
+    loadRecommended();
+    return () => {
+      isActive = false;
+    };
+  }, [hasNoSkills, recReloadKey]);
 
   const details = [
     { label: "Email", value: user?.email || "Unavailable", icon: Mail },
@@ -76,7 +134,7 @@ function Dashboard() {
         aria-hidden="true"
         className="velvet-mesh pointer-events-none absolute inset-0 opacity-60"
       />
-      <div className="relative max-w-4xl mx-auto px-5 py-14 space-y-6">
+      <div className="relative max-w-5xl mx-auto px-5 py-14 space-y-6">
         <div className="bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 rounded-3xl p-7 sm:p-9 shadow-2xl shadow-black/40">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
@@ -163,6 +221,80 @@ function Dashboard() {
             </Link>
           </section>
         )}
+
+        {/* Recommended for you */}
+        <section
+          aria-labelledby="recommended-heading"
+          className="space-y-4 pt-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Sparkles
+                className="w-4 h-4 text-velvet-rose"
+                aria-hidden="true"
+              />
+              <h2
+                id="recommended-heading"
+                className="text-base font-medium text-velvet-ink"
+              >
+                Recommended for you
+              </h2>
+            </div>
+
+            {!hasNoSkills && (
+              <Link
+                to="/projects?sort=match"
+                className="text-xs text-velvet-muted hover:text-velvet-ink transition-colors"
+              >
+                See all matches →
+              </Link>
+            )}
+          </div>
+
+          {hasNoSkills ? (
+            <ProfileNudge />
+          ) : recError ? (
+            <div
+              role="alert"
+              className="rounded-3xl border border-velvet-rose/35 bg-velvet-rose/10 p-6 text-center space-y-3"
+            >
+              <AlertCircle className="w-5 h-5 text-velvet-rose mx-auto" />
+              <p className="text-xs text-velvet-rose">{recError}</p>
+              <button
+                type="button"
+                onClick={() => setRecReloadKey((k) => k + 1)}
+                className="rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-1.5 text-xs font-semibold text-velvet-lavender-ink transition-colors"
+              >
+                Try again
+              </button>
+            </div>
+          ) : recLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <RecommendedSkeleton key={idx} />
+              ))}
+            </div>
+          ) : recommended.length === 0 ? (
+            <div className="rounded-3xl border border-velvet-line/14 bg-velvet-card/60 p-8 text-center space-y-3">
+              <p className="text-sm text-velvet-muted">
+                No recommendations yet. Complete your profile to get matches.
+              </p>
+              <Link
+                to="/profile/edit"
+                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/25 bg-velvet-elevated hover:bg-velvet-bg px-4 py-1.5 text-xs font-medium text-velvet-ink transition-colors"
+              >
+                <span>Complete profile</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {recommended.map((project) => (
+                <ProjectCard key={project._id} project={project} />
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

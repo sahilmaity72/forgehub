@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, Plus, SearchX } from "lucide-react";
 import { listProjects } from "../services/projectService";
+import { useAuth } from "../context/AuthContext";
 import ProjectFilters from "../components/projects/ProjectFilters";
 import ProjectCard from "../components/projects/ProjectCard";
 import Pagination from "../components/projects/Pagination";
 import EmptyState from "../components/projects/EmptyState";
+import ProfileNudge from "../components/matching/ProfileNudge";
 
 function parseCsvParam(raw) {
   if (!raw) return [];
@@ -40,7 +42,9 @@ function ProjectSkeleton() {
 }
 
 function Projects() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const hasNoSkills = !user?.skills?.length;
 
   // Derive active filter state straight from the URL query string.
   const filters = useMemo(
@@ -198,6 +202,8 @@ function Projects() {
         onClear={handleClear}
         hasActiveFilters={hasActiveFilters}
       />
+
+      {hasNoSkills && <ProfileNudge />}
 
       {error ? (
         <div

@@ -25,6 +25,7 @@ export const PROJECT_STATUSES = [
 
 export const PROJECT_SORTS = [
   { value: "newest", label: "Newest" },
+  { value: "match", label: "Best match" },
   { value: "oldest", label: "Oldest" },
   { value: "popular", label: "Most members" },
 ];

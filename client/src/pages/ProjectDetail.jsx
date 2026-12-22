@@ -20,6 +20,7 @@ import { formatCategory } from "../utils/projectUtils";
 import StatusPill from "../components/projects/StatusPill";
 import SkillBadgeList from "../components/profile/SkillBadgeList";
 import ConfirmDialog from "../components/projects/ConfirmDialog";
+import MatchBreakdown from "../components/matching/MatchBreakdown";
 
 function ProjectDetail() {
   const { id } = useParams();
@@ -231,6 +232,8 @@ function ProjectDetail() {
           </div>
         )}
       </header>
+
+      <MatchBreakdown compatibility={project.compatibility} />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-7 space-y-8">
