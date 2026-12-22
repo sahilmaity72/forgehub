@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
+import { useSocket } from "../context/SocketContext";
+import { useProjectChat } from "../hooks/useProjectChat";
+import { SOCKET_EVENTS } from "../utils/socketEvents";
 import { getProject } from "../services/projectService";
 import { getTeam, removeMember, updateMemberRole } from "../services/teamService";
 import {
@@ -33,14 +36,18 @@ import KanbanBoard from "../components/tasks/KanbanBoard";
 import TaskDialog from "../components/tasks/TaskDialog";
 import TaskFilters from "../components/tasks/TaskFilters";
 import BoardSkeleton from "../components/tasks/BoardSkeleton";
+import ChatPanel from "../components/chat/ChatPanel";
 
 function ProjectWorkspace() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
+  const { socket } = useSocket();
 
-  const activeTab = searchParams.get("tab") === "tasks" ? "tasks" : "overview";
+  const tabParam = searchParams.get("tab");
+  const activeTab =
+    tabParam === "tasks" ? "tasks" : tabParam === "chat" ? "chat" : "overview";
 
   const [project, setProject] = useState(null);
   const [members, setMembers] = useState([]);
@@ -61,7 +68,12 @@ function ProjectWorkspace() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogTask, setDialogTask] = useState(null);
   const [announcement, setAnnouncement] = useState("");
+  const [workspaceOnlineIds, setWorkspaceOnlineIds] = useState([]);
   const moveCounterRef = useRef(0);
+  const isDraggingRef = useRef(false);
+  const inFlightMovesRef = useRef(0);
+  const pendingTasksRefreshRef = useRef(false);
+  const tasksRefreshTimerRef = useRef(null);
 
   useEffect(() => {
     let isActive = true;
@@ -127,11 +139,85 @@ function ProjectWorkspace() {
       .catch(() => {});
   }
 
+  const flushTasksRefresh = useCallback(() => {
+    if (isDraggingRef.current || inFlightMovesRef.current > 0) {
+      pendingTasksRefreshRef.current = true;
+      return;
+    }
+    pendingTasksRefreshRef.current = false;
+    setTasksReloadKey((k) => k + 1);
+    getTaskStats(id)
+      .then((data) => setStats(data))
+      .catch(() => {});
+  }, [id]);
+
+  // Keep workspace joined to project room for live tasks:changed, team:changed,
+  // and Overview presence indicators while this page is open.
+  useEffect(() => {
+    if (!project || statusCode === 403) return undefined;
+
+    function joinWorkspaceRoom() {
+      socket.emit(SOCKET_EVENTS.ROOM_JOIN, { projectId: id }, (ack) => {
+        if (ack?.ok) setWorkspaceOnlineIds(ack.online || []);
+      });
+    }
+
+    const handlePresence = (payload) => {
+      if (String(payload?.projectId) !== String(id)) return;
+      setWorkspaceOnlineIds(payload.online || []);
+    };
+
+    const handleTasksChanged = (payload) => {
+      if (String(payload?.projectId) !== String(id)) return;
+      if (String(payload?.actorId) === String(user?._id)) return;
+      if (tasksRefreshTimerRef.current) clearTimeout(tasksRefreshTimerRef.current);
+      // Debounce rapid bursts; defer if the user is dragging or moving a card.
+      tasksRefreshTimerRef.current = setTimeout(flushTasksRefresh, 300);
+    };
+
+    const handleTeamChanged = (payload) => {
+      if (String(payload?.projectId) !== String(id)) return;
+      getTeam(id)
+        .then((data) => setMembers(data.members || []))
+        .catch(() => {});
+    };
+
+    const handleKicked = (payload) => {
+      if (String(payload?.projectId) !== String(id)) return;
+      toast.error("You are no longer a member of this team.");
+      navigate(`/projects/${id}`, { replace: true });
+    };
+
+    socket.on("connect", joinWorkspaceRoom);
+    socket.on(SOCKET_EVENTS.PRESENCE_UPDATE, handlePresence);
+    socket.on(SOCKET_EVENTS.TASKS_CHANGED, handleTasksChanged);
+    socket.on(SOCKET_EVENTS.TEAM_CHANGED, handleTeamChanged);
+    socket.on(SOCKET_EVENTS.ROOM_KICKED, handleKicked);
+
+    if (socket.connected) joinWorkspaceRoom();
+
+    return () => {
+      socket.off("connect", joinWorkspaceRoom);
+      socket.off(SOCKET_EVENTS.PRESENCE_UPDATE, handlePresence);
+      socket.off(SOCKET_EVENTS.TASKS_CHANGED, handleTasksChanged);
+      socket.off(SOCKET_EVENTS.TEAM_CHANGED, handleTeamChanged);
+      socket.off(SOCKET_EVENTS.ROOM_KICKED, handleKicked);
+      socket.emit(SOCKET_EVENTS.ROOM_LEAVE, { projectId: id });
+      if (tasksRefreshTimerRef.current) clearTimeout(tasksRefreshTimerRef.current);
+    };
+  }, [project, statusCode, id, socket, user?._id, flushTasksRefresh, navigate]);
+
+  const chat = useProjectChat(id, Boolean(project) && statusCode !== 403 && activeTab === "chat", {
+    manageRoom: false,
+  });
+
   function switchTab(tab) {
     const next = new URLSearchParams(searchParams);
     if (tab === "tasks") {
       next.set("tab", "tasks");
       setTasksLoading(true);
+    } else if (tab === "chat") {
+      next.set("tab", "chat");
     } else {
       next.delete("tab");
       refreshStats();
@@ -246,6 +332,7 @@ function ProjectWorkspace() {
 
     setTasks(optimistic);
     const reqId = ++moveCounterRef.current;
+    inFlightMovesRef.current += 1;
 
     try {
       const data = await moveTask(id, taskId, { status: targetStatus, index: clampedIdx });
@@ -263,6 +350,18 @@ function ProjectWorkspace() {
         "Could not move task.";
       setAnnouncement(msg);
       toast.error(msg);
+    } finally {
+      inFlightMovesRef.current = Math.max(0, inFlightMovesRef.current - 1);
+      if (inFlightMovesRef.current === 0 && !isDraggingRef.current && pendingTasksRefreshRef.current) {
+        flushTasksRefresh();
+      }
+    }
+  }
+
+  function handleDragStateChange(isDragging) {
+    isDraggingRef.current = isDragging;
+    if (!isDragging && inFlightMovesRef.current === 0 && pendingTasksRefreshRef.current) {
+      flushTasksRefresh();
     }
   }
 
@@ -413,11 +512,15 @@ function ProjectWorkspace() {
         <button
           type="button"
           role="tab"
-          aria-selected="false"
-          disabled
-          className="rounded-full border border-velvet-line/14 bg-velvet-surface px-4 py-1.5 text-xs text-velvet-faint cursor-not-allowed"
+          aria-selected={activeTab === "chat"}
+          onClick={() => switchTab("chat")}
+          className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+            activeTab === "chat"
+              ? "bg-velvet-lavender text-velvet-lavender-ink font-semibold"
+              : "border border-velvet-line/16 bg-velvet-surface text-velvet-muted hover:text-velvet-ink"
+          }`}
         >
-          Chat (coming soon)
+          Chat
         </button>
       </div>
 
@@ -479,6 +582,7 @@ function ProjectWorkspace() {
                   member={member}
                   currentUserId={user?._id}
                   viewerIsOwner={viewerIsOwner}
+                  online={workspaceOnlineIds.includes(String(member._id))}
                   onRoleChange={handleRoleChange}
                   onRemove={(m) => setTargetMember(m)}
                   busy={busyId === member._id}
@@ -487,6 +591,11 @@ function ProjectWorkspace() {
             </div>
           </section>
         </div>
+      ) : activeTab === "chat" ? (
+        <ChatPanel
+          chat={{ ...chat, onlineIds: workspaceOnlineIds }}
+          currentUserId={user?._id}
+        />
       ) : (
         <div className="space-y-6">
           {(stats?.total ?? 0) > 0 && (() => {
@@ -645,6 +754,7 @@ function ProjectWorkspace() {
             <KanbanBoard
               tasks={visibleTasks}
               onMove={handleMoveTask}
+              onDragStateChange={handleDragStateChange}
               onEdit={(task) => {
                 setDialogTask(task);
                 setDialogOpen(true);

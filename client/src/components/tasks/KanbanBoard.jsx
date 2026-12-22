@@ -66,7 +66,7 @@ function KanbanColumn({ column, tasks, onEdit, onQuickMove }) {
   );
 }
 
-function KanbanBoard({ tasks, onMove, onEdit }) {
+function KanbanBoard({ tasks, onMove, onEdit, onDragStateChange }) {
   const [activeId, setActiveId] = useState(null);
 
   const sensors = useSensors(
@@ -92,6 +92,7 @@ function KanbanBoard({ tasks, onMove, onEdit }) {
   function handleDragEnd(event) {
     const { active, over } = event;
     setActiveId(null);
+    onDragStateChange?.(false);
     if (!over) return;
 
     const dragged = findTaskById(active.id);
@@ -166,8 +167,14 @@ function KanbanBoard({ tasks, onMove, onEdit }) {
       sensors={sensors}
       collisionDetection={closestCorners}
       accessibility={{ announcements }}
-      onDragStart={({ active }) => setActiveId(String(active.id))}
-      onDragCancel={() => setActiveId(null)}
+      onDragStart={({ active }) => {
+        setActiveId(String(active.id));
+        onDragStateChange?.(true);
+      }}
+      onDragCancel={() => {
+        setActiveId(null);
+        onDragStateChange?.(false);
+      }}
       onDragEnd={handleDragEnd}
     >
       <div className="flex md:grid md:grid-cols-3 gap-5 overflow-x-auto pb-2 snap-x">

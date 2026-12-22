@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { SocketProvider } from "./context/SocketContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import OfflineBanner from "./components/OfflineBanner";
 import CommandPalette from "./components/CommandPalette";
@@ -101,6 +102,7 @@ function App() {
 
   return (
     <AuthProvider>
+      <SocketProvider>
       <div className="min-h-screen bg-velvet-bg text-velvet-ink">
         <OfflineBanner />
         <Navbar onOpenCommandPalette={() => setPaletteOpen(true)} />
@@ -240,6 +242,7 @@ function App() {
           }}
         />
       </div>
+      </SocketProvider>
     </AuthProvider>
   );
 }

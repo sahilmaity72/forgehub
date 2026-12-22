@@ -4,11 +4,13 @@ import { Loader2, LogOut, Trash2 } from "lucide-react";
 import { getInitials } from "../../utils/profileUtils";
 import { TEAM_ROLES } from "../../utils/teamUtils";
 import RoleBadge from "./RoleBadge";
+import PresenceDot from "../chat/PresenceDot";
 
 function TeamMemberCard({
   member,
   currentUserId,
   viewerIsOwner,
+  online = false,
   onRoleChange,
   onRemove,
   busy = false,
@@ -32,15 +34,18 @@ function TeamMemberCard({
   return (
     <article className="rounded-2xl border border-velvet-line/14 bg-velvet-card/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="flex items-center gap-3.5 min-w-0">
-        <span className="w-11 h-11 rounded-full overflow-hidden border border-velvet-line/25 bg-velvet-lavender/15 flex items-center justify-center shrink-0">
-          {member.avatar ? (
-            <img src={member.avatar} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <span className="font-mono text-xs font-semibold text-velvet-lavender">
-              {getInitials(member.name)}
-            </span>
-          )}
-        </span>
+        <div className="relative shrink-0">
+          <span className="w-11 h-11 rounded-full overflow-hidden border border-velvet-line/25 bg-velvet-lavender/15 flex items-center justify-center">
+            {member.avatar ? (
+              <img src={member.avatar} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <span className="font-mono text-xs font-semibold text-velvet-lavender">
+                {getInitials(member.name)}
+              </span>
+            )}
+          </span>
+          <PresenceDot online={online} className="absolute -bottom-0.5 -right-0.5" />
+        </div>
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Link

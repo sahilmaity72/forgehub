@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
@@ -25,8 +25,11 @@ function parseAllowedOrigins() {
   return [];
 }
 
+const LOCAL_DEV_ORIGIN_REGEX = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
+
 function createCorsOptions() {
   const allowedOrigins = parseAllowedOrigins();
+  const isProd = process.env.NODE_ENV === "production";
 
   return {
     origin(origin, callback) {
@@ -34,7 +37,10 @@ function createCorsOptions() {
       if (!origin) return callback(null, true);
 
       const normalized = origin.replace(/\/+$/, "");
-      if (allowedOrigins.includes(normalized)) {
+      if (
+        allowedOrigins.includes(normalized) ||
+        (!isProd && LOCAL_DEV_ORIGIN_REGEX.test(normalized))
+      ) {
         return callback(null, true);
       }
 

@@ -27,11 +27,17 @@ import { registerChatHandlers } from "./chatHandlers.js";
 let ioInstance = null;
 export const presence = new PresenceTracker();
 
+const LOCAL_DEV_ORIGIN_REGEX = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
+
 function parseAllowedOrigins() {
   const configured = (process.env.CLIENT_URL || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean);
+
+  if (process.env.NODE_ENV !== "production") {
+    return [...configured, LOCAL_DEV_ORIGIN_REGEX];
+  }
 
   return configured.length > 0 ? configured : ["http://localhost:5173"];
 }
