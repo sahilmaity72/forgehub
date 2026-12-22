@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowRight,
   Calendar,
+  CheckSquare,
   FolderGit2,
   Inbox,
   Mail,
@@ -15,11 +16,13 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { getMyProjects, getRecommended } from "../services/projectService";
 import { getPendingCount } from "../services/requestService";
+import { getMyTasks } from "../services/taskService";
 import { computeProfileCompleteness } from "../utils/profileUtils";
 import CompletenessRing from "../components/profile/CompletenessRing";
 import StatusPill from "../components/projects/StatusPill";
 import ProjectCard from "../components/projects/ProjectCard";
 import ProfileNudge from "../components/matching/ProfileNudge";
+import DueDateChip from "../components/tasks/DueDateChip";
 
 function formatJoinDate(dateString) {
   if (!dateString) return "Unavailable";
@@ -63,6 +66,30 @@ function Dashboard() {
   const [recError, setRecError] = useState("");
   const [recReloadKey, setRecReloadKey] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
+  const [myTasks, setMyTasks] = useState([]);
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [tasksError, setTasksError] = useState("");
+  const [tasksReloadKey, setTasksReloadKey] = useState(0);
+
+  useEffect(() => {
+    let isActive = true;
+    getMyTasks()
+      .then((data) => {
+        if (isActive) {
+          setMyTasks(data.tasks || []);
+          setTasksError("");
+        }
+      })
+      .catch(() => {
+        if (isActive) setTasksError("Could not load your tasks.");
+      })
+      .finally(() => {
+        if (isActive) setTasksLoading(false);
+      });
+    return () => {
+      isActive = false;
+    };
+  }, [tasksReloadKey]);
 
   useEffect(() => {
     let isActive = true;
@@ -340,6 +367,68 @@ function Dashboard() {
                 <ProjectCard key={project._id} project={project} />
               ))}
             </div>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="my-tasks-heading"
+          className="rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 sm:p-7 space-y-4"
+        >
+          <div className="flex items-center gap-2.5">
+            <CheckSquare
+              className="w-4 h-4 text-velvet-lavender"
+              aria-hidden="true"
+            />
+            <h2
+              id="my-tasks-heading"
+              className="text-base font-medium text-velvet-ink"
+            >
+              My tasks
+            </h2>
+          </div>
+
+          {tasksLoading ? (
+            <p className="text-xs text-velvet-muted">Loading tasks...</p>
+          ) : tasksError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-velvet-rose">{tasksError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTasksLoading(true);
+                  setTasksError("");
+                  setTasksReloadKey((k) => k + 1);
+                }}
+                className="text-velvet-lavender hover:text-velvet-ink underline underline-offset-4"
+              >
+                Retry
+              </button>
+            </div>
+          ) : myTasks.length === 0 ? (
+            <p className="text-sm text-velvet-muted">
+              No open tasks assigned to you right now.
+            </p>
+          ) : (
+            <ul className="divide-y divide-velvet-line/10 border-t border-velvet-line/10">
+              {myTasks.slice(0, 6).map((task) => (
+                <li key={task._id}>
+                  <Link
+                    to={`/projects/${task.project?._id}/workspace?tab=tasks`}
+                    className="py-3 flex flex-wrap items-center justify-between gap-3 hover:text-velvet-lavender transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-velvet-ink truncate">
+                        {task.title}
+                      </p>
+                      <p className="font-mono text-[11px] text-velvet-subtle truncate">
+                        {task.project?.name || "Project"}
+                      </p>
+                    </div>
+                    <DueDateChip dueDate={task.dueDate} status={task.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
