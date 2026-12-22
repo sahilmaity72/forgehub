@@ -93,6 +93,12 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Timestamp when ForgeHub confirmed this GitHub username exists (does NOT prove ownership).
+    githubLinkedAt: {
+      type: Date,
+      default: null,
+    },
+
     previousProjects: {
       type: [previousProjectSchema],
       default: [],

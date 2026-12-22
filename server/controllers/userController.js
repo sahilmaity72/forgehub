@@ -2,9 +2,12 @@ import mongoose from "mongoose";
 import cloudinary from "../config/cloudinary.js";
 import User from "../models/User.js";
 import { validateProfileUpdate } from "../utils/validators.js";
+import { parseGithubUsername } from "../utils/githubParsers.js";
+import { fetchUser } from "../services/githubService.js";
+import { sendGithubError } from "./githubController.js";
 
 const PUBLIC_PROFILE_FIELDS =
-  "name avatar bio skills interests experienceLevel availability githubUsername previousProjects createdAt";
+  "name avatar bio skills interests experienceLevel availability githubUsername githubLinkedAt previousProjects createdAt";
 
 function uploadBufferToCloudinary(buffer, userId) {
   return new Promise((resolve, reject) => {
@@ -43,6 +46,15 @@ export const updateMyProfile = async (req, res, next) => {
     // Ignore non-allow-listed fields; skip DB write if nothing editable was sent.
     if (Object.keys(updates).length === 0) {
       return res.status(200).json(req.user);
+    }
+
+    // If githubUsername changes, clear githubLinkedAt so a stale badge never describes a new username.
+    if (
+      updates.githubUsername !== undefined &&
+      updates.githubUsername.toLowerCase() !==
+        (req.user.githubUsername || "").toLowerCase()
+    ) {
+      updates.githubLinkedAt = null;
     }
 
     const updatedUser = await User.findByIdAndUpdate(
@@ -117,5 +129,54 @@ export const removeAvatar = async (req, res) => {
   } catch (error) {
     console.error("Cloudinary error:", error.message);
     return res.status(502).json({ message: "Image upload failed" });
+  }
+};
+
+// Link a GitHub username after checking it exists via GitHub API.
+// NOTE: This proves the account EXISTS, NOT that the user OWNS it.
+// Proving ownership requires GitHub OAuth.
+export const linkGithub = async (req, res, next) => {
+  try {
+    const parsed = parseGithubUsername(req.body?.username);
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+
+    let ghUser;
+    try {
+      const result = await fetchUser(parsed.value);
+      ghUser = result.data;
+    } catch (err) {
+      if (err?.code === "NOT_FOUND") {
+        return res.status(404).json({ message: "No GitHub user with that name" });
+      }
+      return sendGithubError(res, err, next);
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $set: {
+          githubUsername: ghUser.login || parsed.value,
+          githubLinkedAt: new Date(),
+        },
+      },
+      { returnDocument: "after" }
+    );
+
+    return res.status(200).json(updatedUser);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const unlinkGithub = async (req, res, next) => {
+  try {
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { githubUsername: "", githubLinkedAt: null } },
+      { returnDocument: "after" }
+    );
+    return res.status(200).json(updatedUser);
+  } catch (error) {
+    return next(error);
   }
 };

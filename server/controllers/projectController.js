@@ -3,6 +3,9 @@ import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
 import Task from "../models/Task.js";
 import Message from "../models/Message.js";
+import { parseGithubRepo } from "../utils/githubParsers.js";
+import { fetchRepo, fetchRepoLanguages } from "../services/githubService.js";
+import { sendGithubError } from "./githubController.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
 import {
@@ -236,7 +239,7 @@ export const updateProject = async (req, res, next) => {
       return res.status(400).json({ message: "Invalid project ID" });
     }
 
-    const existing = await Project.findById(id).select("owner members");
+    const existing = await Project.findById(id).select("owner members githubRepo");
     if (!existing) return res.status(404).json({ message: "Project not found" });
 
     if (!existing.owner.equals(req.user._id)) {
@@ -250,6 +253,14 @@ export const updateProject = async (req, res, next) => {
       return res.status(400).json({
         message: `maxTeamSize cannot be less than current member count (${existing.members.length})`,
       });
+    }
+
+    // Clear verification timestamp if the repository URL was edited directly.
+    if (
+      data.githubRepo !== undefined &&
+      data.githubRepo !== (existing.githubRepo || "")
+    ) {
+      data.githubRepoVerifiedAt = null;
     }
 
     // Atomic guard: prevents a concurrent acceptRequest from pushing members
@@ -321,5 +332,83 @@ export const deleteProject = async (req, res, next) => {
     return res.status(200).json({ message: "Project deleted" });
   } catch (error) {
     return next(error);
+  }
+};
+
+export const connectProjectGithub = async (req, res, next) => {
+  try {
+    const parsed = parseGithubRepo(req.body?.repo);
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+
+    try {
+      await fetchRepo(parsed.owner, parsed.repo);
+    } catch (err) {
+      if (err?.code === "NOT_FOUND") {
+        return res
+          .status(404)
+          .json({ message: "Repository not found or not public" });
+      }
+      return sendGithubError(res, err, next);
+    }
+
+    const updated = await Project.findByIdAndUpdate(
+      req.project._id,
+      {
+        $set: {
+          githubRepo: parsed.url,
+          githubRepoVerifiedAt: new Date(),
+        },
+      },
+      { returnDocument: "after" }
+    );
+
+    return res.status(200).json(updated);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const disconnectProjectGithub = async (req, res, next) => {
+  try {
+    const updated = await Project.findByIdAndUpdate(
+      req.project._id,
+      { $set: { githubRepo: "", githubRepoVerifiedAt: null } },
+      { returnDocument: "after" }
+    );
+    return res.status(200).json(updated);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getProjectGithub = async (req, res, next) => {
+  try {
+    const repoUrl = req.project.githubRepo || "";
+    if (!repoUrl) {
+      return res.status(200).json({ connected: false });
+    }
+
+    const parsed = parseGithubRepo(repoUrl);
+    if (parsed.error) {
+      return res.status(200).json({ connected: false });
+    }
+
+    const [repoRes, langRes] = await Promise.all([
+      fetchRepo(parsed.owner, parsed.repo),
+      fetchRepoLanguages(parsed.owner, parsed.repo),
+    ]);
+
+    return res.status(200).json({
+      connected: true,
+      verified: Boolean(req.project.githubRepoVerifiedAt),
+      repo: repoRes.data,
+      languages: langRes.data,
+      meta: {
+        ...repoRes.meta,
+        stale: Boolean(repoRes.meta?.stale || langRes.meta?.stale),
+      },
+    });
+  } catch (err) {
+    return sendGithubError(res, err, next);
   }
 };

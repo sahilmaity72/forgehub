@@ -1,9 +1,7 @@
+import { GITHUB_USERNAME_REGEX } from "./githubParsers.js";
+
 const EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"];
 const AVAILABILITY_STATUSES = ["available", "limited", "unavailable"];
-
-// GitHub allows 1-39 chars: letters, digits, single internal hyphens.
-const GITHUB_USERNAME_REGEX =
-  /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
 
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 

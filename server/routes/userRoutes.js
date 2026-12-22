@@ -4,7 +4,9 @@ import { handleAvatarUpload } from "../middleware/uploadMiddleware.js";
 import {
   getMyProfile,
   getPublicProfile,
+  linkGithub,
   removeAvatar,
+  unlinkGithub,
   updateMyProfile,
   uploadAvatar,
 } from "../controllers/userController.js";
@@ -17,6 +19,8 @@ router.get("/me", protect, getMyProfile);
 router.patch("/me", protect, updateMyProfile);
 router.post("/me/avatar", protect, handleAvatarUpload, uploadAvatar);
 router.delete("/me/avatar", protect, removeAvatar);
+router.put("/me/github", protect, linkGithub);
+router.delete("/me/github", protect, unlinkGithub);
 router.get("/:id", protect, getPublicProfile);
 
 export default router;

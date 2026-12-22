@@ -6,10 +6,13 @@ import {
   requireOwner,
 } from "../middleware/projectAccess.js";
 import {
+  connectProjectGithub,
   createProject,
   deleteProject,
+  disconnectProjectGithub,
   getMyProjects,
   getProject,
+  getProjectGithub,
   getRecommendedProjects,
   listProjects,
   updateProject,
@@ -76,5 +79,10 @@ router.delete("/:id/tasks/:taskId", loadProject, requireMember, deleteTask);
 
 // Project-scoped chat history (members only)
 router.get("/:id/messages", loadProject, requireMember, listMessages);
+
+// Project-scoped GitHub repository link
+router.get("/:id/github", loadProject, getProjectGithub);
+router.put("/:id/github", loadProject, requireOwner, connectProjectGithub);
+router.delete("/:id/github", loadProject, requireOwner, disconnectProjectGithub);
 
 export default router;

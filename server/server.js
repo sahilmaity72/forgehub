@@ -3,6 +3,7 @@ import http from "node:http";
 import mongoose from "mongoose";
 import app from "./app.js";
 import { initSocket } from "./sockets/index.js";
+import { logGithubTokenStatus } from "./services/githubService.js";
 
 const PORT = process.env.PORT || 5000;
 
@@ -19,6 +20,7 @@ mongoose
     // Only start accepting HTTP + WebSocket traffic after MongoDB is ready.
     server.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
+      logGithubTokenStatus();
     });
   })
   .catch((err) => {

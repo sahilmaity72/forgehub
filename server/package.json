@@ -9,7 +9,8 @@
     "seed:projects": "node utils/seedProjects.js",
     "migrate:team-roles": "node utils/backfillMemberRoles.js",
     "test": "node --test",
-    "test:sockets": "node scripts/socketSmokeTest.mjs"
+    "test:sockets": "node scripts/socketSmokeTest.mjs",
+    "test:github": "node scripts/githubSmoke.mjs"
   },
   "keywords": [],
   "author": "",

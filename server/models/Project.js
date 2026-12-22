@@ -100,6 +100,10 @@ const projectSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    githubRepoVerifiedAt: {
+      type: Date,
+      default: null,
+    },
     liveLink: {
       type: String,
       trim: true,
