@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
+import {
+  MAX_MATCH_CANDIDATES,
+  PROJECT_LIST_FIELDS,
+  getCompatibilityDetail,
+  getCompatibilityScore,
+} from "../utils/matchingHelpers.js";
 
 function withMemberCount(doc) {
   return {
@@ -33,12 +39,38 @@ export const createProject = async (req, res) => {
 export const listProjects = async (req, res) => {
   try {
     const { filter, sort, page, limit, skip } = buildProjectQuery(req.query);
-    const total = await Project.countDocuments(filter);
+    let total = await Project.countDocuments(filter);
     let projects;
 
-    if (sort === "popular") {
+    if (sort === "match") {
+      // Trade-off: MongoDB cannot sort by a derived per-user score, so we cap
+      // the candidate set at 200 recent matching docs, score them in memory,
+      // and paginate the sorted slice.
+      const candidates = await Project.find(filter)
+        .select(PROJECT_LIST_FIELDS)
+        .sort({ createdAt: -1 })
+        .limit(MAX_MATCH_CANDIDATES)
+        .populate("owner", "name avatar")
+        .lean();
+
+      const scored = candidates.map((doc) => ({
+        ...withMemberCount(doc),
+        compatibility: getCompatibilityScore(req.user, doc),
+      }));
+
+      scored.sort((a, b) => {
+        if (a.compatibility === null && b.compatibility !== null) return 1;
+        if (a.compatibility !== null && b.compatibility === null) return -1;
+        const diff = (b.compatibility ?? 0) - (a.compatibility ?? 0);
+        if (diff !== 0) return diff;
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      });
+
+      total = scored.length;
+      projects = scored.slice(skip, skip + limit);
+    } else if (sort === "popular") {
       // memberCount is a virtual, so aggregate computes $size for accurate sorting.
-      projects = await Project.aggregate([
+      const docs = await Project.aggregate([
         { $match: filter },
         { $addFields: { memberCount: { $size: "$members" } } },
         { $sort: { memberCount: -1, createdAt: -1 } },
@@ -55,16 +87,26 @@ export const listProjects = async (req, res) => {
         },
         { $unwind: { path: "$owner", preserveNullAndEmptyArrays: true } },
       ]);
+
+      // Score only the projects on this returned page, never the full collection.
+      projects = docs.map((doc) => ({
+        ...doc,
+        compatibility: getCompatibilityScore(req.user, doc),
+      }));
     } else {
       const sortOrder = sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
       const docs = await Project.find(filter)
+        .select(PROJECT_LIST_FIELDS)
         .sort(sortOrder)
         .skip(skip)
         .limit(limit)
         .populate("owner", "name avatar")
         .lean();
-      // .lean() skips Mongoose virtuals, so attach memberCount manually.
-      projects = docs.map(withMemberCount);
+      // .lean() skips Mongoose virtuals, so attach memberCount and page scores manually.
+      projects = docs.map((doc) => ({
+        ...withMemberCount(doc),
+        compatibility: getCompatibilityScore(req.user, doc),
+      }));
     }
 
     return res.status(200).json({
@@ -76,6 +118,43 @@ export const listProjects = async (req, res) => {
     });
   } catch (error) {
     console.error("List projects error:", error.message);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const getRecommendedProjects = async (req, res) => {
+  try {
+    const rawLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Math.min(20, Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 6));
+
+    // Bounded candidate set: recruiting projects with free slots I am not in.
+    const candidates = await Project.find({
+      status: "recruiting",
+      owner: { $ne: req.user._id },
+      members: { $ne: req.user._id },
+      $expr: { $lt: [{ $size: "$members" }, "$maxTeamSize"] },
+    })
+      .select(PROJECT_LIST_FIELDS)
+      .sort({ createdAt: -1 })
+      .limit(MAX_MATCH_CANDIDATES)
+      .populate("owner", "name avatar")
+      .lean();
+
+    const scored = candidates
+      .map((doc) => ({
+        ...withMemberCount(doc),
+        compatibility: getCompatibilityScore(req.user, doc),
+      }))
+      .sort((a, b) => {
+        const diff = (b.compatibility ?? 0) - (a.compatibility ?? 0);
+        if (diff !== 0) return diff;
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      })
+      .slice(0, limit);
+
+    return res.status(200).json({ projects: scored });
+  } catch (error) {
+    console.error("Get recommended projects error:", error.message);
     return res.status(500).json({ message: "Server error" });
   }
 };
@@ -92,7 +171,12 @@ export const getProject = async (req, res) => {
       .populate("members", "name avatar skills");
 
     if (!project) return res.status(404).json({ message: "Project not found" });
-    return res.status(200).json(project);
+
+    const payload = {
+      ...project.toObject({ virtuals: true }),
+      compatibility: getCompatibilityDetail(req.user, project),
+    };
+    return res.status(200).json(payload);
   } catch (error) {
     console.error("Get project error:", error.message);
     return res.status(500).json({ message: "Server error" });

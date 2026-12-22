@@ -74,7 +74,11 @@ export function buildProjectQuery(query = {}) {
   }
 
   const sort =
-    query.sort === "oldest" || query.sort === "popular" ? query.sort : "newest";
+    query.sort === "oldest" ||
+    query.sort === "popular" ||
+    query.sort === "match"
+      ? query.sort
+      : "newest";
 
   const page = parsePositiveInt(query.page, 1);
   const limit = Math.min(50, parsePositiveInt(query.limit, 12));
