@@ -17,6 +17,11 @@ import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { deleteProject, getProject } from "../services/projectService";
 import { listProjectRequests } from "../services/requestService";
+import {
+  disconnectProjectRepo,
+  getProjectGithub,
+} from "../services/githubService";
+import { extractGithubError } from "../utils/githubUtils";
 import { getInitials, isValidHttpUrl } from "../utils/profileUtils";
 import { formatCategory } from "../utils/projectUtils";
 import StatusPill from "../components/projects/StatusPill";
@@ -25,6 +30,8 @@ import ConfirmDialog from "../components/projects/ConfirmDialog";
 import MatchBreakdown from "../components/matching/MatchBreakdown";
 import JoinButton from "../components/collaboration/JoinButton";
 import RoleBadge from "../components/collaboration/RoleBadge";
+import ProjectRepoCard from "../components/github/ProjectRepoCard";
+import ConnectRepoDialog from "../components/github/ConnectRepoDialog";
 
 function ProjectDetail() {
   const { id } = useParams();
@@ -38,6 +45,12 @@ function ProjectDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [ghData, setGhData] = useState(null);
+  const [ghLoading, setGhLoading] = useState(false);
+  const [ghError, setGhError] = useState(null);
+  const [ghReloadKey, setGhReloadKey] = useState(0);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [disconnectingRepo, setDisconnectingRepo] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -73,6 +86,48 @@ function ProjectDetail() {
       isActive = false;
     };
   }, [id]);
+
+  // Fetch GitHub repo details separately so a GitHub outage never blocks the project page.
+  useEffect(() => {
+    if (!project?.githubRepo) return undefined;
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) {
+        setGhLoading(true);
+        setGhError(null);
+      }
+    });
+
+    getProjectGithub(id, { signal: controller.signal })
+      .then((data) => setGhData(data))
+      .catch((err) => {
+        if (err.name === "CanceledError" || err.code === "ERR_CANCELED") return;
+        setGhError(extractGithubError(err, "Could not load repository stats."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setGhLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [id, project?.githubRepo, ghReloadKey]);
+
+  async function handleDisconnectRepo() {
+    setDisconnectingRepo(true);
+    try {
+      const updated = await disconnectProjectRepo(id);
+      setProject((prev) => ({
+        ...prev,
+        githubRepo: updated.githubRepo || "",
+        githubRepoVerifiedAt: null,
+      }));
+      setGhData(null);
+      toast.success("Repository disconnected");
+    } catch (err) {
+      toast.error(extractGithubError(err, "Could not disconnect repository.").message);
+    } finally {
+      setDisconnectingRepo(false);
+    }
+  }
 
   async function handleDelete() {
     setDeleting(true);
@@ -280,6 +335,62 @@ function ProjectDetail() {
 
       <MatchBreakdown compatibility={project.compatibility} />
 
+      <section aria-labelledby="repository-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="repository-heading"
+            className="font-mono text-xs uppercase tracking-widest text-velvet-subtle"
+          >
+            Repository
+          </h2>
+          {/* UI convenience only: real ownership is enforced on the server (403). */}
+          {isOwner && !project.githubRepo && (
+            <button
+              type="button"
+              onClick={() => setConnectOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-velvet-lavender/35 bg-velvet-lavender/12 hover:bg-velvet-lavender/20 px-4 py-1.5 text-xs font-medium text-velvet-lavender transition-colors"
+            >
+              <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Connect GitHub repository</span>
+            </button>
+          )}
+        </div>
+
+        {!project.githubRepo ? (
+          <div className="rounded-2xl border border-velvet-line/14 bg-velvet-card/55 p-6 text-xs text-velvet-muted">
+            No GitHub repository connected yet.
+          </div>
+        ) : ghLoading ? (
+          <div className="rounded-3xl border border-velvet-line/14 bg-velvet-card/60 p-6 flex items-center gap-2 text-xs text-velvet-muted">
+            <Loader2 className="w-4 h-4 animate-spin text-velvet-lavender" aria-hidden="true" />
+            <span>Loading repository stats...</span>
+          </div>
+        ) : ghData?.connected ? (
+          <ProjectRepoCard
+            repo={ghData.repo}
+            languages={ghData.languages}
+            verified={Boolean(ghData.verified)}
+            meta={ghData.meta}
+            error={ghError}
+            isOwner={isOwner}
+            disconnecting={disconnectingRepo}
+            onDisconnect={handleDisconnectRepo}
+            onRetry={() => setGhReloadKey((k) => k + 1)}
+          />
+        ) : ghError ? (
+          <div role="alert" className="rounded-2xl border border-velvet-rose/35 bg-velvet-rose/10 p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-velvet-rose">
+            <span>{ghError.message}</span>
+            <button
+              type="button"
+              onClick={() => setGhReloadKey((k) => k + 1)}
+              className="rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-3.5 py-1.5 text-xs font-semibold text-velvet-lavender-ink"
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
+      </section>
+
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-7 space-y-8">
           <SkillBadgeList
@@ -395,6 +506,20 @@ function ProjectDetail() {
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <ConnectRepoDialog
+        open={connectOpen}
+        projectId={project._id}
+        onConnected={(updated) => {
+          setProject((prev) => ({
+            ...prev,
+            githubRepo: updated.githubRepo,
+            githubRepoVerifiedAt: updated.githubRepoVerifiedAt,
+          }));
+          setGhReloadKey((k) => k + 1);
+        }}
+        onClose={() => setConnectOpen(false)}
       />
     </main>
   );

@@ -10,6 +10,7 @@ import {
 } from "../utils/profileUtils";
 import AvatarUpload from "../components/profile/AvatarUpload";
 import SkillTagInput from "../components/profile/SkillTagInput";
+import LinkGithubForm from "../components/github/LinkGithubForm";
 
 const MAX_PROJECTS = 10;
 
@@ -284,6 +285,21 @@ function EditProfile() {
         <AvatarUpload user={user} onUpdated={(updated) => updateUser(updated)} />
       </section>
 
+      <section className={sectionClass}>
+        <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+          Link GitHub account
+        </h2>
+        <LinkGithubForm
+          user={user}
+          onUpdated={(updated) => {
+            updateUser(updated);
+            setForm((prev) =>
+              prev ? { ...prev, githubUsername: updated.githubUsername || "" } : prev
+            );
+          }}
+        />
+      </section>
+
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <section className={sectionClass}>
           <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
@@ -423,6 +439,9 @@ function EditProfile() {
                 {errors.githubUsername}
               </p>
             )}
+            <p className="text-[11px] text-velvet-faint">
+              Changing this username manually clears the &ldquo;Linked on ForgeHub&rdquo; badge until you check and link it again.
+            </p>
           </div>
         </section>
 

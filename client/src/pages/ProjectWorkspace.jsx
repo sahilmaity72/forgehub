@@ -19,6 +19,7 @@ import { useProjectChat } from "../hooks/useProjectChat";
 import { SOCKET_EVENTS } from "../utils/socketEvents";
 import { getProject } from "../services/projectService";
 import { getTeam, removeMember, updateMemberRole } from "../services/teamService";
+import { getProjectGithub } from "../services/githubService";
 import {
   createTask,
   deleteTask,
@@ -37,6 +38,7 @@ import TaskDialog from "../components/tasks/TaskDialog";
 import TaskFilters from "../components/tasks/TaskFilters";
 import BoardSkeleton from "../components/tasks/BoardSkeleton";
 import ChatPanel from "../components/chat/ChatPanel";
+import ProjectRepoCard from "../components/github/ProjectRepoCard";
 
 function ProjectWorkspace() {
   const { id } = useParams();
@@ -69,6 +71,7 @@ function ProjectWorkspace() {
   const [dialogTask, setDialogTask] = useState(null);
   const [announcement, setAnnouncement] = useState("");
   const [workspaceOnlineIds, setWorkspaceOnlineIds] = useState([]);
+  const [repoInfo, setRepoInfo] = useState(null);
   const moveCounterRef = useRef(0);
   const isDraggingRef = useRef(false);
   const inFlightMovesRef = useRef(0);
@@ -132,6 +135,17 @@ function ProjectWorkspace() {
       isActive = false;
     };
   }, [id, activeTab, filters, tasksReloadKey, statusCode]);
+
+  useEffect(() => {
+    if (!project?.githubRepo || statusCode === 403) return undefined;
+    const controller = new AbortController();
+    getProjectGithub(id, { signal: controller.signal })
+      .then((data) => {
+        if (data?.connected) setRepoInfo(data);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [id, project?.githubRepo, statusCode]);
 
   function refreshStats() {
     getTaskStats(id)
@@ -568,6 +582,20 @@ function ProjectWorkspace() {
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {repoInfo?.connected && (
+            <section className="space-y-3">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+                Repository
+              </h2>
+              <ProjectRepoCard
+                repo={repoInfo.repo}
+                verified={Boolean(repoInfo.verified)}
+                meta={repoInfo.meta}
+                compact
+              />
             </section>
           )}
 

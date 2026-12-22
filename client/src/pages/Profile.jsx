@@ -8,6 +8,7 @@ import ProfileHeader from "../components/profile/ProfileHeader";
 import CompletenessRing from "../components/profile/CompletenessRing";
 import SkillBadgeList from "../components/profile/SkillBadgeList";
 import ProjectList from "../components/profile/ProjectList";
+import GithubProfileSection from "../components/github/GithubProfileSection";
 
 function Profile() {
   const { updateUser } = useAuth();
@@ -31,7 +32,9 @@ function Profile() {
       } catch (err) {
         if (isActive) {
           setError(
-            err.response?.data?.message || "Could not load your profile."
+            err.normalized?.message ||
+              err.response?.data?.message ||
+              "Could not load your profile."
           );
         }
       } finally {
@@ -158,6 +161,12 @@ function Profile() {
           />
         </div>
       </div>
+
+      <GithubProfileSection
+        username={profile?.githubUsername}
+        linked={Boolean(profile?.githubLinkedAt)}
+        isOwnProfile
+      />
     </main>
   );
 }

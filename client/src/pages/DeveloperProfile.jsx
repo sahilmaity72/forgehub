@@ -5,6 +5,7 @@ import { getPublicProfile } from "../services/userService";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import SkillBadgeList from "../components/profile/SkillBadgeList";
 import ProjectList from "../components/profile/ProjectList";
+import GithubProfileSection from "../components/github/GithubProfileSection";
 
 function DeveloperProfile() {
   const { id } = useParams();
@@ -129,6 +130,11 @@ function DeveloperProfile() {
           />
         </div>
       </div>
+
+      <GithubProfileSection
+        username={profile?.githubUsername}
+        linked={Boolean(profile?.githubLinkedAt)}
+      />
     </main>
   );
 }
