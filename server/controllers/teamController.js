@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import Task from "../models/Task.js";
 import { changeRole, releaseSlot } from "../services/teamService.js";
 import { validateRoleUpdate } from "../utils/requestValidators.js";
 
@@ -94,6 +95,11 @@ export const removeMember = async (req, res) => {
     }
 
     const updated = await releaseSlot(req.project._id, userId);
+    // Unassign the removed/departing member's tasks in this project only.
+    await Task.updateMany(
+      { project: req.project._id, assignee: userId },
+      { $set: { assignee: null } }
+    );
     return res.status(200).json({
       message: isSelf ? "Left the team" : "Member removed",
       memberCount: updated?.members?.length ?? 0,

@@ -23,6 +23,14 @@ import {
   removeMember,
   updateMemberRole,
 } from "../controllers/teamController.js";
+import {
+  createTask,
+  deleteTask,
+  getTaskStats,
+  listTasks,
+  moveTask,
+  updateTask,
+} from "../controllers/taskController.js";
 
 const router = express.Router();
 
@@ -55,5 +63,14 @@ router.delete(
   requireMember,
   removeMember
 );
+
+// Project-scoped task routes (all require team membership).
+// Declare /tasks/stats BEFORE any /:taskId route so "stats" isn't treated as a task ID.
+router.get("/:id/tasks/stats", loadProject, requireMember, getTaskStats);
+router.get("/:id/tasks", loadProject, requireMember, listTasks);
+router.post("/:id/tasks", loadProject, requireMember, createTask);
+router.patch("/:id/tasks/:taskId/move", loadProject, requireMember, moveTask);
+router.patch("/:id/tasks/:taskId", loadProject, requireMember, updateTask);
+router.delete("/:id/tasks/:taskId", loadProject, requireMember, deleteTask);
 
 export default router;
