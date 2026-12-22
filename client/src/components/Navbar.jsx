@@ -1,15 +1,34 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
+import { getPendingCount } from "../services/requestService";
 import { getInitials } from "../utils/profileUtils";
 
 function Navbar() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const menuRef = useRef(null);
+
+  // Fetch pending owner request count on login and route changes (no polling).
+  useEffect(() => {
+    if (!user) return;
+    let isActive = true;
+    getPendingCount()
+      .then((data) => {
+        if (isActive) setPendingCount(data.count || 0);
+      })
+      .catch(() => {});
+    return () => {
+      isActive = false;
+    };
+  }, [user, location.pathname]);
+
+  const badgeCount = user ? pendingCount : 0;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -58,19 +77,25 @@ function Navbar() {
                   {[
                     { to: "/projects", label: "Projects" },
                     { to: "/my-projects", label: "My projects" },
+                    { to: "/my-requests", label: "Requests", badge: badgeCount },
                   ].map((item) => (
                     <NavLink
                       key={item.to}
                       to={item.to}
                       className={({ isActive }) =>
-                        `rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50 ${
+                        `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50 ${
                           isActive
                             ? "bg-velvet-lavender/14 text-velvet-ink"
                             : "text-velvet-muted hover:text-velvet-ink"
                         }`
                       }
                     >
-                      {item.label}
+                      <span>{item.label}</span>
+                      {item.badge > 0 && (
+                        <span className="rounded-full bg-velvet-rose px-1.5 py-0.5 font-mono text-[10px] font-semibold text-velvet-bg leading-none">
+                          {item.badge}
+                        </span>
+                      )}
                     </NavLink>
                   ))}
                 </div>
@@ -145,6 +170,19 @@ function Navbar() {
                       className="sm:hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
                     >
                       <span>My projects</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/my-requests"
+                      onClick={() => setMenuOpen(false)}
+                      className="sm:hidden flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <span>Requests</span>
+                      {badgeCount > 0 && (
+                        <span className="rounded-full bg-velvet-rose px-1.5 py-0.5 font-mono text-[10px] font-semibold text-velvet-bg leading-none">
+                          {badgeCount}
+                        </span>
+                      )}
                     </Link>
                     <div className="my-1 h-px bg-velvet-line/12" />
                     <button

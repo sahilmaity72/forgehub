@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderX,
   GitBranch,
+  Inbox,
   Loader2,
   Pencil,
   ShieldAlert,
@@ -15,12 +16,15 @@ import {
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { deleteProject, getProject } from "../services/projectService";
+import { listProjectRequests } from "../services/requestService";
 import { getInitials, isValidHttpUrl } from "../utils/profileUtils";
 import { formatCategory } from "../utils/projectUtils";
 import StatusPill from "../components/projects/StatusPill";
 import SkillBadgeList from "../components/profile/SkillBadgeList";
 import ConfirmDialog from "../components/projects/ConfirmDialog";
 import MatchBreakdown from "../components/matching/MatchBreakdown";
+import JoinButton from "../components/collaboration/JoinButton";
+import RoleBadge from "../components/collaboration/RoleBadge";
 
 function ProjectDetail() {
   const { id } = useParams();
@@ -33,6 +37,7 @@ function ProjectDetail() {
   const [error, setError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
     let isActive = true;
@@ -42,7 +47,15 @@ function ProjectDetail() {
       setStatusCode(null);
       try {
         const data = await getProject(id);
-        if (isActive) setProject(data);
+        if (!isActive) return;
+        setProject(data);
+        if (data.viewer?.isOwner) {
+          listProjectRequests(id, { status: "pending", limit: 1 })
+            .then((reqData) => {
+              if (isActive) setPendingCount(reqData.total || 0);
+            })
+            .catch(() => {});
+        }
       } catch (err) {
         if (!isActive) return;
         setStatusCode(err.response?.status || null);
@@ -175,7 +188,25 @@ function ProjectDetail() {
           </div>
 
           {isOwner && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/projects/${project._id}/requests`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-rose/35 bg-velvet-rose/10 hover:bg-velvet-rose/20 px-4 py-1.5 text-xs font-medium text-velvet-rose transition-colors"
+              >
+                <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Requests</span>
+                {pendingCount > 0 && (
+                  <span className="rounded-full bg-velvet-rose px-1.5 py-0.5 font-mono text-[10px] font-semibold text-velvet-bg leading-none">
+                    {pendingCount}
+                  </span>
+                )}
+              </Link>
+              <Link
+                to={`/projects/${project._id}/workspace`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-lavender/30 bg-velvet-lavender/10 hover:bg-velvet-lavender/20 px-4 py-1.5 text-xs font-medium text-velvet-lavender transition-colors"
+              >
+                Workspace
+              </Link>
               <Link
                 to={`/projects/${project._id}/edit`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/25 bg-velvet-elevated hover:bg-velvet-bg px-4 py-1.5 text-xs font-medium text-velvet-ink transition-colors"
@@ -204,33 +235,39 @@ function ProjectDetail() {
           </p>
         </div>
 
-        {(safeRepo || safeLive) && (
-          <div className="flex flex-wrap gap-3 pt-1">
-            {safeRepo && (
-              <a
-                href={safeRepo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-surface hover:bg-velvet-elevated px-4 py-2 font-mono text-xs text-velvet-ink transition-colors"
-              >
-                <GitBranch className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
-                <span>GitHub repo</span>
-                <ExternalLink className="w-3 h-3 text-velvet-subtle" aria-hidden="true" />
-              </a>
-            )}
-            {safeLive && (
-              <a
-                href={safeLive}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-2 font-mono text-xs font-semibold text-velvet-lavender-ink transition-colors"
-              >
-                <span>Live demo</span>
-                <ExternalLink className="w-3 h-3" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {!isOwner && (
+            <JoinButton
+              project={project}
+              onViewerChange={(nextViewer) =>
+                setProject((prev) => ({ ...prev, viewer: nextViewer }))
+              }
+            />
+          )}
+          {safeRepo && (
+            <a
+              href={safeRepo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-surface hover:bg-velvet-elevated px-4 py-2 font-mono text-xs text-velvet-ink transition-colors"
+            >
+              <GitBranch className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+              <span>GitHub repo</span>
+              <ExternalLink className="w-3 h-3 text-velvet-subtle" aria-hidden="true" />
+            </a>
+          )}
+          {safeLive && (
+            <a
+              href={safeLive}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-2 font-mono text-xs font-semibold text-velvet-lavender-ink transition-colors"
+            >
+              <span>Live demo</span>
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+            </a>
+          )}
+        </div>
       </header>
 
       <MatchBreakdown compatibility={project.compatibility} />
@@ -297,38 +334,46 @@ function ProjectDetail() {
             </div>
 
             <ul className="divide-y divide-velvet-line/10">
-              {(project.members || []).map((member) => (
-                <li key={member._id} className="py-3 first:pt-0 last:pb-0">
-                  <Link
-                    to={`/developers/${member._id}`}
-                    className="flex items-center gap-3 rounded-xl p-1.5 -m-1.5 hover:bg-velvet-elevated/70 transition-colors"
-                  >
-                    <span className="w-9 h-9 rounded-full overflow-hidden border border-velvet-line/25 bg-velvet-lavender/12 flex items-center justify-center shrink-0">
-                      {member.avatar ? (
-                        <img
-                          src={member.avatar}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="font-mono text-[11px] font-semibold text-velvet-lavender">
-                          {getInitials(member.name)}
+              {(project.members || []).map((member) => {
+                const roleEntry = (project.memberRoles || []).find(
+                  (entry) => String(entry.user) === String(member._id)
+                );
+                return (
+                  <li key={member._id} className="py-3 first:pt-0 last:pb-0">
+                    <Link
+                      to={`/developers/${member._id}`}
+                      className="flex items-center justify-between gap-3 rounded-xl p-1.5 -m-1.5 hover:bg-velvet-elevated/70 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-9 h-9 rounded-full overflow-hidden border border-velvet-line/25 bg-velvet-lavender/12 flex items-center justify-center shrink-0">
+                          {member.avatar ? (
+                            <img
+                              src={member.avatar}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="font-mono text-[11px] font-semibold text-velvet-lavender">
+                              {getInitials(member.name)}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-velvet-ink truncate">
-                        {member.name}
-                      </p>
-                      {member.skills?.length > 0 && (
-                        <p className="font-mono text-[11px] text-velvet-subtle truncate">
-                          {member.skills.slice(0, 3).join(" · ")}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                </li>
-              ))}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-velvet-ink truncate">
+                            {member.name}
+                          </p>
+                          {member.skills?.length > 0 && (
+                            <p className="font-mono text-[11px] text-velvet-subtle truncate">
+                              {member.skills.slice(0, 3).join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <RoleBadge role={roleEntry?.role || "other"} />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         </aside>

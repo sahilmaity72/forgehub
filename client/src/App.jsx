@@ -15,6 +15,9 @@ import CreateProject from "./pages/CreateProject";
 import ProjectDetail from "./pages/ProjectDetail";
 import EditProject from "./pages/EditProject";
 import MyProjects from "./pages/MyProjects";
+import ProjectRequests from "./pages/ProjectRequests";
+import MyRequests from "./pages/MyRequests";
+import ProjectWorkspace from "./pages/ProjectWorkspace";
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
@@ -121,10 +124,34 @@ function App() {
             }
           />
           <Route
+            path="/projects/:id/requests"
+            element={
+              <ProtectedRoute>
+                <ProjectRequests />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/projects/:id/workspace"
+            element={
+              <ProtectedRoute>
+                <ProjectWorkspace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/my-projects"
             element={
               <ProtectedRoute>
                 <MyProjects />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-requests"
+            element={
+              <ProtectedRoute>
+                <MyRequests />
               </ProtectedRoute>
             }
           />

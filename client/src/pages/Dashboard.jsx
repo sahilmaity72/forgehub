@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Calendar,
   FolderGit2,
+  Inbox,
   Mail,
   Plus,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getMyProjects, getRecommended } from "../services/projectService";
+import { getPendingCount } from "../services/requestService";
 import { computeProfileCompleteness } from "../utils/profileUtils";
 import CompletenessRing from "../components/profile/CompletenessRing";
 import StatusPill from "../components/projects/StatusPill";
@@ -60,6 +62,19 @@ function Dashboard() {
   const [recLoading, setRecLoading] = useState(!hasNoSkills);
   const [recError, setRecError] = useState("");
   const [recReloadKey, setRecReloadKey] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    let isActive = true;
+    getPendingCount()
+      .then((data) => {
+        if (isActive) setPendingCount(data.count || 0);
+      })
+      .catch(() => {});
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isActive = true;
@@ -128,6 +143,7 @@ function Dashboard() {
   ];
 
   const recentProjects = projects.slice(0, 3);
+  const ownedProjectWithLink = projects.find((p) => p.myRole === "owner");
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
@@ -223,6 +239,32 @@ function Dashboard() {
           </section>
         )}
 
+        {pendingCount > 0 && ownedProjectWithLink && (
+          <section className="rounded-3xl border border-velvet-rose/30 bg-velvet-rose/8 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-velvet-rose/15 border border-velvet-rose/30 flex items-center justify-center shrink-0">
+                <Inbox className="w-4 h-4 text-velvet-rose" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-medium text-velvet-ink">
+                  {pendingCount} pending join request
+                  {pendingCount === 1 ? "" : "s"}
+                </h2>
+                <p className="text-xs text-velvet-muted">
+                  Review applicants waiting to join your project team.
+                </p>
+              </div>
+            </div>
+            <Link
+              to={`/projects/${ownedProjectWithLink._id}/requests`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-velvet-rose/20 hover:bg-velvet-rose/30 border border-velvet-rose/35 px-4 py-2 text-xs font-semibold text-velvet-rose transition-colors"
+            >
+              <span>Review requests</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+
         {/* Recommended for you */}
         <section
           aria-labelledby="recommended-heading"
@@ -309,7 +351,7 @@ function Dashboard() {
                 aria-hidden="true"
               />
               <h2 className="text-base font-medium text-velvet-ink">
-                Your projects
+                Your teams &amp; projects
               </h2>
             </div>
 
@@ -352,22 +394,31 @@ function Dashboard() {
           ) : (
             <ul className="divide-y divide-velvet-line/10 border-t border-velvet-line/10">
               {recentProjects.map((project) => (
-                <li key={project._id}>
+                <li
+                  key={project._id}
+                  className="py-3.5 flex flex-wrap items-center justify-between gap-3"
+                >
                   <Link
                     to={`/projects/${project._id}`}
-                    className="py-3.5 flex flex-wrap items-center justify-between gap-3 hover:text-velvet-lavender transition-colors"
+                    className="min-w-0 flex-1 hover:text-velvet-lavender transition-colors"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-velvet-ink truncate">
-                        {project.name}
-                      </p>
-                      <p className="font-mono text-[11px] text-velvet-subtle capitalize">
-                        {project.myRole} · {project.memberCount} /{" "}
-                        {project.maxTeamSize} members
-                      </p>
-                    </div>
-                    <StatusPill status={project.status} />
+                    <p className="text-sm font-medium text-velvet-ink truncate">
+                      {project.name}
+                    </p>
+                    <p className="font-mono text-[11px] text-velvet-subtle capitalize">
+                      {project.myRole} · {project.memberCount} /{" "}
+                      {project.maxTeamSize} members
+                    </p>
                   </Link>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <Link
+                      to={`/projects/${project._id}/workspace`}
+                      className="rounded-full border border-velvet-line/20 bg-velvet-elevated hover:bg-velvet-bg px-3 py-1 text-[11px] font-medium text-velvet-lavender transition-colors"
+                    >
+                      Workspace
+                    </Link>
+                    <StatusPill status={project.status} />
+                  </div>
                 </li>
               ))}
             </ul>
