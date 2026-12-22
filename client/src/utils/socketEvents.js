@@ -14,4 +14,7 @@ export const SOCKET_EVENTS = Object.freeze({
   TASKS_CHANGED: "tasks:changed",
   TEAM_CHANGED: "team:changed",
   ROOM_KICKED: "room:kicked",
+  NOTIFICATION_NEW: "notification:new",
+  NOTIFICATION_UPDATE: "notification:update",
+  NOTIFICATION_COUNT: "notification:count",
 });

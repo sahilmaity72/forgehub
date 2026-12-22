@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { getPendingCount } from "../services/requestService";
 import { getInitials } from "../utils/profileUtils";
+import NotificationBell from "./notifications/NotificationBell";
 
 function Navbar({ onOpenCommandPalette }) {
   const { user, loading, logout } = useAuth();
@@ -114,6 +115,8 @@ function Navbar({ onOpenCommandPalette }) {
                   ))}
                 </div>
 
+                <NotificationBell />
+
                 <div className="relative" ref={menuRef}>
                 <button
                   type="button"
@@ -169,6 +172,15 @@ function Navbar({ onOpenCommandPalette }) {
                     >
                       <LayoutDashboard className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
                       <span>Dashboard</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/settings/notifications"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                      <span>Notification settings</span>
                     </Link>
                     <Link
                       role="menuitem"

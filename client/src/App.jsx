@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { SocketProvider } from "./context/SocketContext";
+import { NotificationProvider } from "./context/NotificationContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import OfflineBanner from "./components/OfflineBanner";
 import CommandPalette from "./components/CommandPalette";
@@ -27,6 +28,8 @@ const MyProjects = lazy(() => import("./pages/MyProjects"));
 const ProjectRequests = lazy(() => import("./pages/ProjectRequests"));
 const MyRequests = lazy(() => import("./pages/MyRequests"));
 const ProjectWorkspace = lazy(() => import("./pages/ProjectWorkspace"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const NotificationSettings = lazy(() => import("./pages/NotificationSettings"));
 
 function PageLoader() {
   return (
@@ -103,6 +106,7 @@ function App() {
   return (
     <AuthProvider>
       <SocketProvider>
+      <NotificationProvider>
       <div className="min-h-screen bg-velvet-bg text-velvet-ink">
         <OfflineBanner />
         <Navbar onOpenCommandPalette={() => setPaletteOpen(true)} />
@@ -227,6 +231,22 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <Notifications />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/settings/notifications"
+                element={
+                  <ProtectedRoute>
+                    <NotificationSettings />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
@@ -242,6 +262,7 @@ function App() {
           }}
         />
       </div>
+      </NotificationProvider>
       </SocketProvider>
     </AuthProvider>
   );

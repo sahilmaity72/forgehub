@@ -15,6 +15,7 @@ import {
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
+import { useNotifications } from "../context/NotificationContext";
 import { useProjectChat } from "../hooks/useProjectChat";
 import { SOCKET_EVENTS } from "../utils/socketEvents";
 import { getProject } from "../services/projectService";
@@ -46,6 +47,7 @@ function ProjectWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { socket } = useSocket();
+  const { markAllRead } = useNotifications();
 
   const tabParam = searchParams.get("tab");
   const activeTab =
@@ -224,6 +226,21 @@ function ProjectWorkspace() {
   const chat = useProjectChat(id, Boolean(project) && statusCode !== 403 && activeTab === "chat", {
     manageRoom: false,
   });
+
+  // Clear unread chat notifications while the user is actively viewing the Chat tab.
+  useEffect(() => {
+    if (activeTab !== "chat" || !project || statusCode === 403) return undefined;
+
+    function clearIfVisible() {
+      if (document.visibilityState === "visible") {
+        markAllRead({ projectId: id, types: ["chat:unread"] });
+      }
+    }
+
+    clearIfVisible();
+    document.addEventListener("visibilitychange", clearIfVisible);
+    return () => document.removeEventListener("visibilitychange", clearIfVisible);
+  }, [activeTab, project, statusCode, id, markAllRead]);
 
   function switchTab(tab) {
     const next = new URLSearchParams(searchParams);
