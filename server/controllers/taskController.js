@@ -1,4 +1,5 @@
 import Task from "../models/Task.js";
+import Project from "../models/Project.js";
 import {
   STATUS_ORDER,
   TASK_PRIORITIES,
@@ -19,15 +20,24 @@ import {
 
 const MAX_TASKS_PER_PROJECT = 300;
 
-export const createTask = async (req, res) => {
+export const createTask = async (req, res, next) => {
   try {
     const { updates, error } = validateTaskInput(req.body ?? {});
     if (error) return res.status(400).json({ message: error });
 
-    if (updates.assignee && !isProjectMember(req.project, updates.assignee)) {
-      return res
-        .status(400)
-        .json({ message: "Assignee must be a current project member" });
+    if (updates.assignee) {
+      // Check against fresh DB state so a concurrently removed member cannot be assigned.
+      const stillMember =
+        isProjectMember(req.project, updates.assignee) &&
+        (await Project.exists({
+          _id: req.project._id,
+          $or: [{ owner: updates.assignee }, { members: updates.assignee }],
+        }));
+      if (!stillMember) {
+        return res
+          .status(400)
+          .json({ message: "Assignee must be a current project member" });
+      }
     }
 
     const total = await Task.countDocuments({ project: req.project._id });
@@ -55,12 +65,11 @@ export const createTask = async (req, res) => {
     // Phase 10: notify the assignee here
     return res.status(201).json(task);
   } catch (error) {
-    console.error("Create task error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const listTasks = async (req, res) => {
+export const listTasks = async (req, res, next) => {
   try {
     const filter = { project: req.project._id };
 
@@ -85,7 +94,7 @@ export const listTasks = async (req, res) => {
     }
 
     const docs = await Task.find(filter)
-      .sort({ position: 1 })
+      .sort({ position: 1, _id: 1 })
       .populate("assignee", "name avatar")
       .populate("createdBy", "name")
       .lean();
@@ -94,28 +103,28 @@ export const listTasks = async (req, res) => {
     const tasks = docs
       .sort((a, b) => {
         const colDiff = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
-        return colDiff !== 0 ? colDiff : a.position - b.position;
+        if (colDiff !== 0) return colDiff;
+        const posDiff = a.position - b.position;
+        return posDiff !== 0 ? posDiff : String(a._id).localeCompare(String(b._id));
       })
       .map(withOverdue);
 
     return res.status(200).json({ tasks });
   } catch (error) {
-    console.error("List tasks error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const getTaskStats = async (req, res) => {
+export const getTaskStats = async (req, res, next) => {
   try {
     const stats = await computeTaskStats(req.project._id);
     return res.status(200).json(stats);
   } catch (error) {
-    console.error("Get task stats error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const updateTask = async (req, res) => {
+export const updateTask = async (req, res, next) => {
   try {
     const { taskId } = req.params;
     if (!isValidObjectIdString(taskId)) {
@@ -130,10 +139,19 @@ export const updateTask = async (req, res) => {
     const { updates, error } = validateTaskInput(req.body ?? {}, { isPartial: true });
     if (error) return res.status(400).json({ message: error });
 
-    if (updates.assignee && !isProjectMember(req.project, updates.assignee)) {
-      return res
-        .status(400)
-        .json({ message: "Assignee must be a current project member" });
+    if (updates.assignee) {
+      // Check against fresh DB state so a concurrently removed member cannot be assigned.
+      const stillMember =
+        isProjectMember(req.project, updates.assignee) &&
+        (await Project.exists({
+          _id: req.project._id,
+          $or: [{ owner: updates.assignee }, { members: updates.assignee }],
+        }));
+      if (!stillMember) {
+        return res
+          .status(400)
+          .json({ message: "Assignee must be a current project member" });
+      }
     }
 
     const previousAssignee = task.assignee ? String(task.assignee) : null;
@@ -156,12 +174,11 @@ export const updateTask = async (req, res) => {
 
     return res.status(200).json(task);
   } catch (error) {
-    console.error("Update task error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const moveTask = async (req, res) => {
+export const moveTask = async (req, res, next) => {
   try {
     const { taskId } = req.params;
     if (!isValidObjectIdString(taskId)) {
@@ -181,12 +198,11 @@ export const moveTask = async (req, res) => {
 
     return res.status(200).json({ task, columnOrder });
   } catch (error) {
-    console.error("Move task error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const deleteTask = async (req, res) => {
+export const deleteTask = async (req, res, next) => {
   try {
     const { taskId } = req.params;
     if (!isValidObjectIdString(taskId)) {
@@ -208,12 +224,11 @@ export const deleteTask = async (req, res) => {
     await task.deleteOne();
     return res.status(200).json({ message: "Task deleted" });
   } catch (error) {
-    console.error("Delete task error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const getMyTasks = async (req, res) => {
+export const getMyTasks = async (req, res, next) => {
   try {
     // Phase 10: deadline reminders
     const docs = await Task.aggregate([
@@ -254,7 +269,6 @@ export const getMyTasks = async (req, res) => {
 
     return res.status(200).json({ tasks: docs.map(withOverdue) });
   } catch (error) {
-    console.error("Get my tasks error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };

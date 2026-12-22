@@ -1,4 +1,5 @@
 import { CATEGORIES, DIFFICULTIES, STATUSES } from "./projectValidators.js";
+import { parsePagination } from "./pagination.js";
 
 function parseCsvTags(raw) {
   if (typeof raw !== "string") return [];
@@ -80,9 +81,7 @@ export function buildProjectQuery(query = {}) {
       ? query.sort
       : "newest";
 
-  const page = parsePositiveInt(query.page, 1);
-  const limit = Math.min(50, parsePositiveInt(query.limit, 12));
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(query);
 
   return { filter, sort, page, limit, skip };
 }

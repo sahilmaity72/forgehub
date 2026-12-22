@@ -3,7 +3,7 @@ import Task from "../models/Task.js";
 import { changeRole, releaseSlot } from "../services/teamService.js";
 import { validateRoleUpdate } from "../utils/requestValidators.js";
 
-export const getTeam = async (req, res) => {
+export const getTeam = async (req, res, next) => {
   try {
     await req.project.populate("members", "name avatar");
     const roleMap = new Map(
@@ -27,12 +27,11 @@ export const getTeam = async (req, res) => {
 
     return res.status(200).json({ members });
   } catch (error) {
-    console.error("Get team error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const updateMemberRole = async (req, res) => {
+export const updateMemberRole = async (req, res, next) => {
   try {
     const { userId } = req.params;
     if (!mongoose.Types.ObjectId.isValid(userId)) {
@@ -62,12 +61,11 @@ export const updateMemberRole = async (req, res) => {
 
     return res.status(200).json({ userId, role: updates.role });
   } catch (error) {
-    console.error("Update member role error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const removeMember = async (req, res) => {
+export const removeMember = async (req, res, next) => {
   try {
     const { userId } = req.params;
     if (!mongoose.Types.ObjectId.isValid(userId)) {
@@ -95,6 +93,9 @@ export const removeMember = async (req, res) => {
     }
 
     const updated = await releaseSlot(req.project._id, userId);
+    if (!updated) {
+      return res.status(404).json({ message: "Project not found" });
+    }
     // Unassign the removed/departing member's tasks in this project only.
     await Task.updateMany(
       { project: req.project._id, assignee: userId },
@@ -102,10 +103,9 @@ export const removeMember = async (req, res) => {
     );
     return res.status(200).json({
       message: isSelf ? "Left the team" : "Member removed",
-      memberCount: updated?.members?.length ?? 0,
+      memberCount: updated.members?.length ?? 0,
     });
   } catch (error) {
-    console.error("Remove member error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };

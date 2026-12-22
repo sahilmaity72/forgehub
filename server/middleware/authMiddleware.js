@@ -10,6 +10,9 @@ export const protect = async (req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ message: "Not authorized, no token" });
+    }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
@@ -19,8 +22,17 @@ export const protect = async (req, res, next) => {
     }
 
     req.user = user;
-    next();
+    return next();
   } catch (error) {
-    res.status(401).json({ message: "Not authorized, token invalid or expired" });
+    if (
+      error?.name === "TokenExpiredError" ||
+      error?.name === "JsonWebTokenError" ||
+      error?.name === "NotBeforeError"
+    ) {
+      return res
+        .status(401)
+        .json({ message: "Not authorized, token invalid or expired" });
+    }
+    return next(error);
   }
 };

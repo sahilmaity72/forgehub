@@ -18,7 +18,7 @@ function withMemberCount(doc) {
   };
 }
 
-export const createProject = async (req, res) => {
+export const createProject = async (req, res, next) => {
   try {
     const { data, error } = validateProjectInput(req.body);
     if (error) return res.status(400).json({ message: error });
@@ -35,12 +35,11 @@ export const createProject = async (req, res) => {
     await project.populate("owner", "name avatar");
     return res.status(201).json(project);
   } catch (error) {
-    console.error("Create project error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const listProjects = async (req, res) => {
+export const listProjects = async (req, res, next) => {
   try {
     const { filter, sort, page, limit, skip } = buildProjectQuery(req.query);
     let total = await Project.countDocuments(filter);
@@ -121,12 +120,11 @@ export const listProjects = async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.error("List projects error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const getRecommendedProjects = async (req, res) => {
+export const getRecommendedProjects = async (req, res, next) => {
   try {
     const rawLimit = Number.parseInt(req.query.limit, 10);
     const limit = Math.min(20, Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 6));
@@ -158,12 +156,11 @@ export const getRecommendedProjects = async (req, res) => {
 
     return res.status(200).json({ projects: scored });
   } catch (error) {
-    console.error("Get recommended projects error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const getProject = async (req, res) => {
+export const getProject = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -206,12 +203,11 @@ export const getProject = async (req, res) => {
     };
     return res.status(200).json(payload);
   } catch (error) {
-    console.error("Get project error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const getMyProjects = async (req, res) => {
+export const getMyProjects = async (req, res, next) => {
   try {
     const docs = await Project.find({
       $or: [{ owner: req.user._id }, { members: req.user._id }],
@@ -228,66 +224,100 @@ export const getMyProjects = async (req, res) => {
 
     return res.status(200).json({ projects });
   } catch (error) {
-    console.error("Get my projects error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const updateProject = async (req, res) => {
+export const updateProject = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: "Invalid project ID" });
     }
 
-    const project = await Project.findById(id);
-    if (!project) return res.status(404).json({ message: "Project not found" });
+    const existing = await Project.findById(id).select("owner members");
+    if (!existing) return res.status(404).json({ message: "Project not found" });
 
-    if (!project.owner.equals(req.user._id)) {
+    if (!existing.owner.equals(req.user._id)) {
       return res.status(403).json({ message: "Only the project owner can edit this project" });
     }
 
     const { data, error } = validateProjectInput(req.body, { isPartial: true });
     if (error) return res.status(400).json({ message: error });
 
-    if (data.maxTeamSize !== undefined && data.maxTeamSize < project.members.length) {
+    if (data.maxTeamSize !== undefined && data.maxTeamSize < existing.members.length) {
       return res.status(400).json({
-        message: `maxTeamSize cannot be less than current member count (${project.members.length})`,
+        message: `maxTeamSize cannot be less than current member count (${existing.members.length})`,
       });
     }
 
-    Object.assign(project, data);
-    await project.save();
-    await project.populate("owner", "name avatar");
-    await project.populate("members", "name avatar skills");
+    // Atomic guard: prevents a concurrent acceptRequest from pushing members
+    // past the newly lowered maxTeamSize between read and write.
+    const filter = { _id: id, owner: req.user._id };
+    if (data.maxTeamSize !== undefined) {
+      filter.$expr = { $lte: [{ $size: "$members" }, data.maxTeamSize] };
+    }
 
-    return res.status(200).json(project);
+    const updated =
+      Object.keys(data).length === 0
+        ? await Project.findById(id)
+        : await Project.findOneAndUpdate(
+            filter,
+            { $set: data },
+            { returnDocument: "after", runValidators: true }
+          );
+
+    if (!updated) {
+      const latest = await Project.findById(id).select("owner members");
+      if (!latest) return res.status(404).json({ message: "Project not found" });
+      if (!latest.owner.equals(req.user._id)) {
+        return res.status(403).json({ message: "Only the project owner can edit this project" });
+      }
+      return res.status(400).json({
+        message: `maxTeamSize cannot be less than current member count (${latest.members.length})`,
+      });
+    }
+
+    await updated.populate("owner", "name avatar");
+    await updated.populate("members", "name avatar skills");
+
+    return res.status(200).json(updated);
   } catch (error) {
-    console.error("Update project error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const deleteProject = async (req, res) => {
+export const deleteProject = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: "Invalid project ID" });
     }
 
-    const project = await Project.findById(id);
-    if (!project) return res.status(404).json({ message: "Project not found" });
+    const existing = await Project.findById(id).select("owner");
+    if (!existing) return res.status(404).json({ message: "Project not found" });
 
-    if (!project.owner.equals(req.user._id)) {
+    if (!existing.owner.equals(req.user._id)) {
       return res.status(403).json({ message: "Only the project owner can delete this project" });
     }
 
-    await CollaborationRequest.deleteMany({ project: project._id });
-    await Task.deleteMany({ project: project._id });
-    await project.deleteOne();
+    // Delete the project atomically first (owner-scoped) so a failed delete
+    // never removes its collaboration requests or tasks.
+    const deleted = await Project.findOneAndDelete({
+      _id: id,
+      owner: req.user._id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    await Promise.all([
+      CollaborationRequest.deleteMany({ project: deleted._id }),
+      Task.deleteMany({ project: deleted._id }),
+    ]);
+
     return res.status(200).json({ message: "Project deleted" });
   } catch (error) {
-    console.error("Delete project error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };

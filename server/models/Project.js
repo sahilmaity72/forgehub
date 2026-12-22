@@ -137,11 +137,14 @@ projectSchema.virtual("memberCount").get(function () {
 
 // Text index powers safe keyword search on name and description.
 projectSchema.index({ name: "text", description: "text" });
-projectSchema.index({ status: 1 });
+// Compound index also serves status-only queries via its left prefix.
+projectSchema.index({ status: 1, createdAt: -1 });
 projectSchema.index({ category: 1 });
 projectSchema.index({ difficulty: 1 });
 projectSchema.index({ owner: 1 });
+projectSchema.index({ members: 1 });
 projectSchema.index({ requiredSkills: 1 });
+projectSchema.index({ technologies: 1 });
 
 const Project = mongoose.model("Project", projectSchema);
 

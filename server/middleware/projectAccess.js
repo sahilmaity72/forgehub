@@ -18,8 +18,7 @@ export const loadProject = async (req, res, next) => {
     req.project = project;
     next();
   } catch (error) {
-    console.error("Load project error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 

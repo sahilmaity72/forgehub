@@ -181,7 +181,12 @@ async function seed() {
   for (const item of DEMO_PROJECTS) {
     const exists = await Project.findOne({ name: item.name, owner: owner._id });
     if (exists) continue;
-    await Project.create({ ...item, owner: owner._id, members: [owner._id] });
+    await Project.create({
+      ...item,
+      owner: owner._id,
+      members: [owner._id],
+      memberRoles: [{ user: owner._id, role: "other" }],
+    });
     created += 1;
   }
 

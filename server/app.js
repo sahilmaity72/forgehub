@@ -1,0 +1,119 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import authRoutes from "./routes/authRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+import projectRoutes from "./routes/projectRoutes.js";
+import requestRoutes from "./routes/requestRoutes.js";
+import taskRoutes from "./routes/taskRoutes.js";
+import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
+
+function parseAllowedOrigins() {
+  const configured = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  if (configured.length > 0) return configured;
+
+  // Keep local Vite development working when CLIENT_URL is not set yet.
+  if (process.env.NODE_ENV !== "production") {
+    return ["http://localhost:5173", "http://127.0.0.1:5173"];
+  }
+
+  return [];
+}
+
+function createCorsOptions() {
+  const allowedOrigins = parseAllowedOrigins();
+
+  return {
+    origin(origin, callback) {
+      // Allow non-browser requests (Postman, curl, server-to-server) with no Origin header.
+      if (!origin) return callback(null, true);
+
+      const normalized = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+
+      const corsError = new Error("Not allowed by CORS");
+      corsError.statusCode = 403;
+      return callback(corsError);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  };
+}
+
+export function createApp(options = {}) {
+  const enableRateLimit =
+    options.enableRateLimit ?? process.env.NODE_ENV !== "test";
+
+  const app = express();
+
+  if (process.env.NODE_ENV === "production") {
+    // Behind a reverse proxy (Render/Railway/etc.) trust the first hop for client IP.
+    app.set("trust proxy", 1);
+  }
+
+  // Security headers (CSP disabled for pure JSON API responses).
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    })
+  );
+
+  app.use(cors(createCorsOptions()));
+  app.use(express.json({ limit: "100kb" }));
+
+  if (enableRateLimit) {
+    const apiLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000, // 15 minutes
+      limit: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { message: "Too many requests, please try again later" },
+    });
+
+    const authLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000, // 15 minutes
+      limit: 20,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: {
+        message: "Too many authentication attempts, please try again later",
+      },
+    });
+
+    app.use("/api", apiLimiter);
+    // Strict limiter applies only to login & register, NOT /api/auth/me.
+    app.use("/api/auth/login", authLimiter);
+    app.use("/api/auth/register", authLimiter);
+  }
+
+  app.get("/", (req, res) => {
+    res.send("Hello ForgeHub");
+  });
+
+  app.get("/api/health", (req, res) => {
+    res.json({ status: "ok", message: "ForgeHub API is running" });
+  });
+
+  app.use("/api/auth", authRoutes);
+  app.use("/api/users", userRoutes);
+  app.use("/api/projects", projectRoutes);
+  app.use("/api/requests", requestRoutes);
+  app.use("/api/tasks", taskRoutes);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}
+
+const app = createApp();
+export default app;

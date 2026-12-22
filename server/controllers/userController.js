@@ -33,7 +33,7 @@ export const getMyProfile = async (req, res) => {
   return res.status(200).json(req.user);
 };
 
-export const updateMyProfile = async (req, res) => {
+export const updateMyProfile = async (req, res, next) => {
   try {
     const { updates, error } = validateProfileUpdate(req.body);
     if (error) {
@@ -53,12 +53,11 @@ export const updateMyProfile = async (req, res) => {
 
     return res.status(200).json(updatedUser);
   } catch (error) {
-    console.error("Update profile error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
-export const getPublicProfile = async (req, res) => {
+export const getPublicProfile = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -73,14 +72,18 @@ export const getPublicProfile = async (req, res) => {
 
     return res.status(200).json(user);
   } catch (error) {
-    console.error("Get public profile error:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    return next(error);
   }
 };
 
 export const uploadAvatar = async (req, res) => {
+  const fileBuffer = req.file?.buffer;
+  if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0) {
+    return res.status(400).json({ message: "No file uploaded" });
+  }
+
   try {
-    const result = await uploadBufferToCloudinary(req.file.buffer, req.user._id);
+    const result = await uploadBufferToCloudinary(fileBuffer, req.user._id);
 
     const updatedUser = await User.findByIdAndUpdate(
       req.user._id,
@@ -90,8 +93,12 @@ export const uploadAvatar = async (req, res) => {
 
     return res.status(200).json(updatedUser);
   } catch (error) {
+    // Log message only so credentials or internal SDK metadata never leak.
     console.error("Cloudinary error:", error.message);
     return res.status(502).json({ message: "Image upload failed" });
+  } finally {
+    // Drop the reference to the uploaded bytes promptly for GC.
+    if (req.file) req.file.buffer = null;
   }
 };
 

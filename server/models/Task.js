@@ -71,6 +71,7 @@ taskSchema.virtual("isOverdue").get(function () {
 });
 
 taskSchema.index({ project: 1, status: 1, position: 1 });
+taskSchema.index({ project: 1, assignee: 1 });
 taskSchema.index({ assignee: 1, status: 1, dueDate: 1 });
 
 const Task = mongoose.model("Task", taskSchema);

@@ -57,6 +57,8 @@ collaborationRequestSchema.index(
 );
 
 collaborationRequestSchema.index({ project: 1, status: 1, createdAt: -1 });
+// Supports latest-request lookups and 3-request cap counts per (project, applicant).
+collaborationRequestSchema.index({ project: 1, applicant: 1, createdAt: -1 });
 collaborationRequestSchema.index({ applicant: 1, createdAt: -1 });
 
 const CollaborationRequest = mongoose.model(

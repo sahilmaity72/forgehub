@@ -22,7 +22,7 @@ export function isProjectMember(project, userId) {
 
 export async function nextColumnPosition(projectId, status) {
   const last = await Task.findOne({ project: projectId, status })
-    .sort({ position: -1 })
+    .sort({ position: -1, _id: -1 })
     .select("position")
     .lean();
   return last ? last.position + POSITION_GAP : POSITION_GAP;
@@ -91,7 +91,7 @@ export async function moveTaskInColumn(task, targetStatus, targetIndex) {
     status: targetStatus,
     _id: { $ne: task._id },
   })
-    .sort({ position: 1 })
+    .sort({ position: 1, _id: 1 })
     .select("_id position")
     .lean();
 
@@ -108,6 +108,10 @@ export async function moveTaskInColumn(task, targetStatus, targetIndex) {
     String(item._id) === String(task._id) ? newPosition : item.position
   );
 
+  // Trigger rebalance if gaps are too tight OR a concurrent write created a duplicate position.
+  const hasDuplicatePosition =
+    new Set(candidatePositions).size !== candidatePositions.length;
+
   const wasCompleted = task.status === "completed";
   const nowCompleted = targetStatus === "completed";
   const completedAt =
@@ -117,7 +121,7 @@ export async function moveTaskInColumn(task, targetStatus, targetIndex) {
       ? null
       : task.completedAt;
 
-  if (needsRebalance(candidatePositions)) {
+  if (needsRebalance(candidatePositions) || hasDuplicatePosition) {
     const freshPositions = rebalancedPositions(ordered.length);
     const ops = ordered.map((item, idx) => {
       const update = { position: freshPositions[idx] };
@@ -137,10 +141,36 @@ export async function moveTaskInColumn(task, targetStatus, targetIndex) {
     task.status = targetStatus;
     task.completedAt = completedAt;
   } else {
-    task.status = targetStatus;
-    task.position = newPosition;
-    task.completedAt = completedAt;
-    await task.save();
+    // Optimistic concurrency guard: only move if status & position haven't changed
+    // concurrently between read and write.
+    const moved = await Task.findOneAndUpdate(
+      {
+        _id: task._id,
+        project: task.project,
+        status: task.status,
+        position: task.position,
+      },
+      {
+        $set: {
+          status: targetStatus,
+          position: newPosition,
+          completedAt,
+        },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (!moved) {
+      const conflictError = new Error(
+        "Task was moved by another teammate. Please try again."
+      );
+      conflictError.statusCode = 409;
+      throw conflictError;
+    }
+
+    task.status = moved.status;
+    task.position = moved.position;
+    task.completedAt = moved.completedAt;
   }
 
   return ordered.map((item) => item._id);
