@@ -31,7 +31,9 @@ function CreateProject() {
       navigate(`/projects/${created._id}`, { replace: true });
     } catch (err) {
       const message =
-        err.response?.data?.message || "Could not create project.";
+        err.normalized?.message ||
+        err.response?.data?.message ||
+        "Could not create project.";
       setServerError(message);
       toast.error(message);
     } finally {

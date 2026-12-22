@@ -22,7 +22,11 @@ function MyProjects() {
         if (isActive) setProjects(data.projects || []);
       } catch (err) {
         if (isActive) {
-          setError(err.response?.data?.message || "Could not load your projects.");
+          setError(
+            err.normalized?.message ||
+              err.response?.data?.message ||
+              "Could not load your projects."
+          );
         }
       } finally {
         if (isActive) setLoading(false);

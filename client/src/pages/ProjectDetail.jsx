@@ -59,7 +59,11 @@ function ProjectDetail() {
       } catch (err) {
         if (!isActive) return;
         setStatusCode(err.response?.status || null);
-        setError(err.response?.data?.message || "Could not load project.");
+        setError(
+          err.normalized?.message ||
+            err.response?.data?.message ||
+            "Could not load project."
+        );
       } finally {
         if (isActive) setLoading(false);
       }
@@ -77,7 +81,11 @@ function ProjectDetail() {
       toast.success("Project deleted");
       navigate("/my-projects", { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete project.");
+      toast.error(
+        err.normalized?.message ||
+          err.response?.data?.message ||
+          "Could not delete project."
+      );
       setConfirmOpen(false);
     } finally {
       setDeleting(false);

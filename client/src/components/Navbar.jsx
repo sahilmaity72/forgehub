@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { getPendingCount } from "../services/requestService";
 import { getInitials } from "../utils/profileUtils";
 
-function Navbar() {
+function Navbar({ onOpenCommandPalette }) {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -70,7 +70,21 @@ function Navbar() {
 
         {/* Avoid flashing Login/Sign up while checking a saved token on refresh. */}
         {!loading && (
-          <div className="flex items-center gap-4 sm:gap-5 text-sm min-w-0">
+          <div className="flex items-center gap-3 sm:gap-4 text-sm min-w-0">
+            {typeof onOpenCommandPalette === "function" && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                aria-label="Open quick jump menu (Ctrl+K)"
+                className="inline-flex items-center gap-2 rounded-full border border-velvet-line/16 bg-velvet-card/70 hover:bg-velvet-elevated px-2.5 sm:px-3 py-1.5 text-xs text-velvet-muted hover:text-velvet-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
+              >
+                <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">Jump</span>
+                <kbd className="hidden md:inline rounded border border-velvet-line/18 bg-velvet-bg px-1.5 py-0.5 font-mono text-[10px] text-velvet-subtle leading-none">
+                  Ctrl K
+                </kbd>
+              </button>
+            )}
             {user ? (
               <>
                 <div className="hidden sm:flex items-center gap-1">

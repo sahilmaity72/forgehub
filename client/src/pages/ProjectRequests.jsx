@@ -75,7 +75,11 @@ function ProjectRequests() {
       .catch((err) => {
         if (!isActive) return;
         setStatusCode(err.response?.status || null);
-        setError(err.response?.data?.message || "Could not load requests.");
+        setError(
+          err.normalized?.message ||
+            err.response?.data?.message ||
+            "Could not load requests."
+        );
       })
       .finally(() => {
         if (isActive) setLoading(false);
@@ -104,7 +108,11 @@ function ProjectRequests() {
       setMeta((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
       return true;
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not accept request.");
+      toast.error(
+        err.normalized?.message ||
+          err.response?.data?.message ||
+          "Could not accept request."
+      );
       return false;
     } finally {
       setBusyId(null);
@@ -120,7 +128,11 @@ function ProjectRequests() {
       setMeta((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
       return true;
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not reject request.");
+      toast.error(
+        err.normalized?.message ||
+          err.response?.data?.message ||
+          "Could not reject request."
+      );
       return false;
     } finally {
       setBusyId(null);

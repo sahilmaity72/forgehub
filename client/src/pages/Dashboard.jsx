@@ -81,8 +81,12 @@ function Dashboard() {
           setTasksError("");
         }
       })
-      .catch(() => {
-        if (isActive) setTasksError("Could not load your tasks.");
+      .catch((err) => {
+        if (isActive) {
+          setTasksError(
+            err.normalized?.message || "Could not load your tasks."
+          );
+        }
       })
       .finally(() => {
         if (isActive) setTasksLoading(false);
@@ -113,8 +117,12 @@ function Dashboard() {
           setProjectsError("");
         }
       })
-      .catch(() => {
-        if (isActive) setProjectsError("Could not load your projects.");
+      .catch((err) => {
+        if (isActive) {
+          setProjectsError(
+            err.normalized?.message || "Could not load your projects."
+          );
+        }
       })
       .finally(() => {
         if (isActive) setProjectsLoading(false);
@@ -138,7 +146,9 @@ function Dashboard() {
       .catch((err) => {
         if (isActive) {
           setRecError(
-            err.response?.data?.message || "Could not load recommendations."
+            err.normalized?.message ||
+              err.response?.data?.message ||
+              "Could not load recommendations."
           );
         }
       })

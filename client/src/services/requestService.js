@@ -26,8 +26,8 @@ export async function listProjectRequests(projectId, params = {}) {
   return response.data;
 }
 
-export async function listMyRequests() {
-  const response = await api.get("/requests/mine");
+export async function listMyRequests(params = {}) {
+  const response = await api.get("/requests/mine", { params });
   return response.data;
 }
 

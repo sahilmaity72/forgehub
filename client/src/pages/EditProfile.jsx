@@ -104,7 +104,9 @@ function EditProfile() {
       } catch (err) {
         if (isActive) {
           setLoadError(
-            err.response?.data?.message || "Could not load your profile."
+            err.normalized?.message ||
+              err.response?.data?.message ||
+              "Could not load your profile."
           );
         }
       } finally {
@@ -217,7 +219,9 @@ function EditProfile() {
       navigate("/profile", { replace: true });
     } catch (err) {
       const message =
-        err.response?.data?.message || "Could not save profile changes.";
+        err.normalized?.message ||
+        err.response?.data?.message ||
+        "Could not save profile changes.";
       setServerError(message);
       toast.error(message);
     } finally {

@@ -3,9 +3,12 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   AlertCircle,
   ArrowLeft,
+  Check,
   CheckSquare,
+  Link2,
   Loader2,
   Plus,
+  Search,
   ShieldAlert,
   Users,
 } from "lucide-react";
@@ -53,6 +56,8 @@ function ProjectWorkspace() {
   const [tasksError, setTasksError] = useState("");
   const [tasksReloadKey, setTasksReloadKey] = useState(0);
   const [filters, setFilters] = useState({ assignee: "", priority: "", overdue: false });
+  const [taskSearch, setTaskSearch] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogTask, setDialogTask] = useState(null);
   const [announcement, setAnnouncement] = useState("");
@@ -72,7 +77,11 @@ function ProjectWorkspace() {
       .catch((err) => {
         if (!isActive) return;
         setStatusCode(err.response?.status || null);
-        setError(err.response?.data?.message || "Could not load workspace.");
+        setError(
+          err.normalized?.message ||
+            err.response?.data?.message ||
+            "Could not load workspace."
+        );
       })
       .finally(() => {
         if (isActive) setLoading(false);
@@ -98,7 +107,11 @@ function ProjectWorkspace() {
       })
       .catch((err) => {
         if (!isActive) return;
-        setTasksError(err.response?.data?.message || "Could not load tasks.");
+        setTasksError(
+          err.normalized?.message ||
+            err.response?.data?.message ||
+            "Could not load tasks."
+        );
       })
       .finally(() => {
         if (isActive) setTasksLoading(false);
@@ -136,7 +149,11 @@ function ProjectWorkspace() {
       toast.success("Role updated");
       return true;
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update role.");
+      toast.error(
+        err.normalized?.message ||
+          err.response?.data?.message ||
+          "Could not update role."
+      );
       return false;
     } finally {
       setBusyId(null);
@@ -158,7 +175,11 @@ function ProjectWorkspace() {
         refreshStats();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update team.");
+      toast.error(
+        err.normalized?.message ||
+          err.response?.data?.message ||
+          "Could not update team."
+      );
       setTargetMember(null);
     } finally {
       setBusyId(null);
@@ -181,7 +202,10 @@ function ProjectWorkspace() {
       refreshStats();
       return { ok: true };
     } catch (err) {
-      const msg = err.response?.data?.message || "Could not save task.";
+      const msg =
+        err.normalized?.message ||
+        err.response?.data?.message ||
+        "Could not save task.";
       toast.error(msg);
       return { error: msg };
     }
@@ -196,7 +220,11 @@ function ProjectWorkspace() {
       toast.success("Task deleted");
       refreshStats();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete task.");
+      toast.error(
+        err.normalized?.message ||
+          err.response?.data?.message ||
+          "Could not delete task."
+      );
     }
   }
 
@@ -229,9 +257,24 @@ function ProjectWorkspace() {
     } catch (err) {
       if (reqId !== moveCounterRef.current) return;
       setTasks(previousTasks);
-      const msg = err.response?.data?.message || "Could not move task.";
+      const msg =
+        err.normalized?.message ||
+        err.response?.data?.message ||
+        "Could not move task.";
       setAnnouncement(msg);
       toast.error(msg);
+    }
+  }
+
+  async function handleCopyProjectLink() {
+    const shareUrl = `${window.location.origin}/projects/${id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setLinkCopied(true);
+      toast.success("Project link copied");
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy link. Copy the URL from your address bar.");
     }
   }
 
@@ -241,6 +284,16 @@ function ProjectWorkspace() {
     const creatorId = dialogTask.createdBy?._id || dialogTask.createdBy;
     return viewerIsOwner || String(creatorId) === String(user._id);
   }, [dialogTask, user, viewerIsOwner]);
+
+  const visibleTasks = useMemo(() => {
+    const term = taskSearch.trim().toLowerCase();
+    if (!term) return tasks;
+    return tasks.filter(
+      (task) =>
+        task.title?.toLowerCase().includes(term) ||
+        task.description?.toLowerCase().includes(term)
+    );
+  }, [tasks, taskSearch]);
 
   if (loading) {
     return (
@@ -306,10 +359,24 @@ function ProjectWorkspace() {
             {project.name}
           </h1>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-surface px-4 py-1.5 font-mono text-xs text-velvet-lavender">
-          <Users className="w-3.5 h-3.5" aria-hidden="true" />
-          {members.length} / {project.maxTeamSize} members
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleCopyProjectLink}
+            className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/20 bg-velvet-elevated hover:bg-velvet-bg px-3.5 py-1.5 text-xs font-medium text-velvet-body hover:text-velvet-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender"
+          >
+            {linkCopied ? (
+              <Check className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+            ) : (
+              <Link2 className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+            )}
+            <span>{linkCopied ? "Copied" : "Copy project link"}</span>
+          </button>
+          <span className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-surface px-4 py-1.5 font-mono text-xs text-velvet-lavender">
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            {members.length} / {project.maxTeamSize} members
+          </span>
+        </div>
       </header>
 
       <div
@@ -422,15 +489,93 @@ function ProjectWorkspace() {
         </div>
       ) : (
         <div className="space-y-6">
+          {(stats?.total ?? 0) > 0 && (() => {
+            const totalCount = stats.total || 1;
+            const donePct = Math.round(((stats.completed || 0) / totalCount) * 100);
+            const inProgPct = Math.round(((stats.inProgress || 0) / totalCount) * 100);
+            const todoPct = Math.max(0, 100 - donePct - inProgPct);
+            return (
+              <section
+                aria-label="Sprint progress"
+                className="rounded-3xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-velvet-ink">
+                    Sprint progress ·{" "}
+                    <span className="font-serif italic font-normal text-velvet-lavender">
+                      {donePct}% complete
+                    </span>
+                  </p>
+                  {(stats.overdue || 0) > 0 && (
+                    <span className="rounded-full border border-velvet-rose/35 bg-velvet-rose/10 px-2.5 py-0.5 font-mono text-[11px] text-velvet-rose">
+                      {stats.overdue} overdue
+                    </span>
+                  )}
+                </div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={donePct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Task completion percentage"
+                  className="h-2.5 rounded-full bg-velvet-bg border border-velvet-line/14 overflow-hidden flex"
+                >
+                  <div
+                    style={{ width: `${donePct}%` }}
+                    className="bg-velvet-lavender transition-all duration-300"
+                  />
+                  <div
+                    style={{ width: `${inProgPct}%` }}
+                    className="bg-velvet-glow transition-all duration-300"
+                  />
+                  <div
+                    style={{ width: `${todoPct}%` }}
+                    className="bg-velvet-line/15 transition-all duration-300"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11px] text-velvet-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-velvet-lavender" aria-hidden="true" />
+                    Completed ({stats.completed || 0})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-velvet-glow" aria-hidden="true" />
+                    In Progress ({stats.inProgress || 0})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-velvet-line/25" aria-hidden="true" />
+                    To Do ({stats.todo || 0})
+                  </span>
+                </div>
+              </section>
+            );
+          })()}
+
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <TaskFilters
-              filters={filters}
-              members={members}
-              onChange={(key, value) => {
-                setTasksLoading(true);
-                setFilters((prev) => ({ ...prev, [key]: value }));
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+              <div className="relative w-full sm:w-60">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-velvet-faint"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={taskSearch}
+                  onChange={(e) => setTaskSearch(e.target.value)}
+                  placeholder="Search tasks..."
+                  aria-label="Search tasks by title or description"
+                  className="w-full rounded-full bg-velvet-bg/80 border border-velvet-line/20 pl-8 pr-3.5 py-1.5 text-xs text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
+                />
+              </div>
+              <TaskFilters
+                filters={filters}
+                members={members}
+                onChange={(key, value) => {
+                  setTasksLoading(true);
+                  setFilters((prev) => ({ ...prev, [key]: value }));
+                }}
+              />
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -481,9 +626,24 @@ function ProjectWorkspace() {
                 </button>
               }
             />
+          ) : visibleTasks.length === 0 ? (
+            <EmptyState
+              icon={Search}
+              title={`No tasks match "${taskSearch.trim()}"`}
+              description="Try another keyword or clear your task search."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setTaskSearch("")}
+                  className="rounded-full border border-velvet-line/25 bg-velvet-elevated hover:bg-velvet-card px-5 py-2 text-xs font-medium text-velvet-ink"
+                >
+                  Clear search
+                </button>
+              }
+            />
           ) : (
             <KanbanBoard
-              tasks={tasks}
+              tasks={visibleTasks}
               onMove={handleMoveTask}
               onEdit={(task) => {
                 setDialogTask(task);

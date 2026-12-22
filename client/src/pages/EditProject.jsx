@@ -30,7 +30,11 @@ function EditProject() {
       } catch (err) {
         if (!isActive) return;
         setStatusCode(err.response?.status || null);
-        setLoadError(err.response?.data?.message || "Could not load project.");
+        setLoadError(
+          err.normalized?.message ||
+            err.response?.data?.message ||
+            "Could not load project."
+        );
       } finally {
         if (isActive) setLoading(false);
       }
@@ -50,7 +54,9 @@ function EditProject() {
       navigate(`/projects/${updated._id}`, { replace: true });
     } catch (err) {
       const message =
-        err.response?.data?.message || "Could not update project.";
+        err.normalized?.message ||
+        err.response?.data?.message ||
+        "Could not update project.";
       setServerError(message);
       toast.error(message);
     } finally {

@@ -126,7 +126,11 @@ function Projects() {
         if (err.name === "CanceledError" || err.code === "ERR_CANCELED") {
           return;
         }
-        setError(err.response?.data?.message || "Could not load projects.");
+        setError(
+          err.normalized?.message ||
+            err.response?.data?.message ||
+            "Could not load projects."
+        );
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);

@@ -30,7 +30,9 @@ function DeveloperProfile() {
           setNotFound(true);
         } else {
           setError(
-            err.response?.data?.message || "Could not load developer profile."
+            err.normalized?.message ||
+              err.response?.data?.message ||
+              "Could not load developer profile."
           );
         }
       } finally {

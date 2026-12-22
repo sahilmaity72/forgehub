@@ -1,25 +1,40 @@
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ErrorBoundary from "./components/ErrorBoundary";
+import OfflineBanner from "./components/OfflineBanner";
+import CommandPalette from "./components/CommandPalette";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Dashboard from "./pages/Dashboard";
-import Profile from "./pages/Profile";
-import EditProfile from "./pages/EditProfile";
-import DeveloperProfile from "./pages/DeveloperProfile";
-import Projects from "./pages/Projects";
-import CreateProject from "./pages/CreateProject";
-import ProjectDetail from "./pages/ProjectDetail";
-import EditProject from "./pages/EditProject";
-import MyProjects from "./pages/MyProjects";
-import ProjectRequests from "./pages/ProjectRequests";
-import MyRequests from "./pages/MyRequests";
-import ProjectWorkspace from "./pages/ProjectWorkspace";
+
+// Route-level code splitting keeps heavy dependencies (like @dnd-kit inside
+// ProjectWorkspace) out of the initial bundle.
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Profile = lazy(() => import("./pages/Profile"));
+const EditProfile = lazy(() => import("./pages/EditProfile"));
+const DeveloperProfile = lazy(() => import("./pages/DeveloperProfile"));
+const Projects = lazy(() => import("./pages/Projects"));
+const CreateProject = lazy(() => import("./pages/CreateProject"));
+const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
+const EditProject = lazy(() => import("./pages/EditProject"));
+const MyProjects = lazy(() => import("./pages/MyProjects"));
+const ProjectRequests = lazy(() => import("./pages/ProjectRequests"));
+const MyRequests = lazy(() => import("./pages/MyRequests"));
+const ProjectWorkspace = lazy(() => import("./pages/ProjectWorkspace"));
+
+function PageLoader() {
+  return (
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-3 text-velvet-muted">
+      <Loader2 className="w-6 h-6 animate-spin text-velvet-lavender" aria-hidden="true" />
+      <p className="text-sm">Loading page...</p>
+    </div>
+  );
+}
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
@@ -70,128 +85,149 @@ function NotFoundPage() {
 }
 
 function App() {
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K shortcut for quick navigation.
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
     <AuthProvider>
       <div className="min-h-screen bg-velvet-bg text-velvet-ink">
-        <Navbar />
+        <OfflineBanner />
+        <Navbar onOpenCommandPalette={() => setPaletteOpen(true)} />
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+        />
         <ErrorBoundary>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <Login />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <PublicOnlyRoute>
-                <Register />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile/edit"
-            element={
-              <ProtectedRoute>
-                <EditProfile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/developers/:id"
-            element={
-              <ProtectedRoute>
-                <DeveloperProfile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects"
-            element={
-              <ProtectedRoute>
-                <Projects />
-              </ProtectedRoute>
-            }
-          />
-          {/* Keep /projects/new BEFORE /projects/:id so "new" isn't treated as an ID. */}
-          <Route
-            path="/projects/new"
-            element={
-              <ProtectedRoute>
-                <CreateProject />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects/:id/edit"
-            element={
-              <ProtectedRoute>
-                <EditProject />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects/:id"
-            element={
-              <ProtectedRoute>
-                <ProjectDetail />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects/:id/requests"
-            element={
-              <ProtectedRoute>
-                <ProjectRequests />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects/:id/workspace"
-            element={
-              <ProtectedRoute>
-                <ProjectWorkspace />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/my-projects"
-            element={
-              <ProtectedRoute>
-                <MyProjects />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/my-requests"
-            element={
-              <ProtectedRoute>
-                <MyRequests />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route
+                path="/login"
+                element={
+                  <PublicOnlyRoute>
+                    <Login />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/register"
+                element={
+                  <PublicOnlyRoute>
+                    <Register />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile/edit"
+                element={
+                  <ProtectedRoute>
+                    <EditProfile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/developers/:id"
+                element={
+                  <ProtectedRoute>
+                    <DeveloperProfile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects"
+                element={
+                  <ProtectedRoute>
+                    <Projects />
+                  </ProtectedRoute>
+                }
+              />
+              {/* Keep /projects/new BEFORE /projects/:id so "new" isn't treated as an ID. */}
+              <Route
+                path="/projects/new"
+                element={
+                  <ProtectedRoute>
+                    <CreateProject />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/edit"
+                element={
+                  <ProtectedRoute>
+                    <EditProject />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id"
+                element={
+                  <ProtectedRoute>
+                    <ProjectDetail />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/requests"
+                element={
+                  <ProtectedRoute>
+                    <ProjectRequests />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/workspace"
+                element={
+                  <ProtectedRoute>
+                    <ProjectWorkspace />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/my-projects"
+                element={
+                  <ProtectedRoute>
+                    <MyProjects />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/my-requests"
+                element={
+                  <ProtectedRoute>
+                    <MyRequests />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
         <Toaster
           position="top-right"
