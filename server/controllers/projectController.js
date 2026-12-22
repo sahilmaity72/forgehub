@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
+import CollaborationRequest from "../models/CollaborationRequest.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
 import {
@@ -22,10 +23,12 @@ export const createProject = async (req, res) => {
     if (error) return res.status(400).json({ message: error });
 
     // Owner and initial member always come from the verified JWT, never req.body.
+    // Keep members and memberRoles in sync right from creation.
     const project = await Project.create({
       ...data,
       owner: req.user._id,
       members: [req.user._id],
+      memberRoles: [{ user: req.user._id, role: "other" }],
     });
 
     await project.populate("owner", "name avatar");
@@ -172,9 +175,33 @@ export const getProject = async (req, res) => {
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
+    const isOwner = project.owner._id.equals(req.user._id);
+    const isMember = project.members.some((m) => m._id.equals(req.user._id));
+    const [latestRequest, requestCount] = await Promise.all([
+      CollaborationRequest.findOne({
+        project: project._id,
+        applicant: req.user._id,
+      })
+        .sort({ createdAt: -1 })
+        .select("_id status")
+        .lean(),
+      CollaborationRequest.countDocuments({
+        project: project._id,
+        applicant: req.user._id,
+      }),
+    ]);
+
     const payload = {
       ...project.toObject({ virtuals: true }),
       compatibility: getCompatibilityDetail(req.user, project),
+      viewer: {
+        isOwner,
+        isMember,
+        request: latestRequest
+          ? { _id: latestRequest._id, status: latestRequest.status }
+          : null,
+        requestCount,
+      },
     };
     return res.status(200).json(payload);
   } catch (error) {
@@ -254,6 +281,7 @@ export const deleteProject = async (req, res) => {
       return res.status(403).json({ message: "Only the project owner can delete this project" });
     }
 
+    await CollaborationRequest.deleteMany({ project: project._id });
     await project.deleteOne();
     return res.status(200).json({ message: "Project deleted" });
   } catch (error) {

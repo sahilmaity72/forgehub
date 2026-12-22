@@ -13,6 +13,38 @@ const CATEGORIES = [
 const DIFFICULTIES = ["beginner", "intermediate", "advanced"];
 const STATUSES = ["recruiting", "in-progress", "completed"];
 
+export const TEAM_ROLES = [
+  "frontend",
+  "backend",
+  "fullstack",
+  "ui-ux",
+  "ml",
+  "devops",
+  "mobile",
+  "qa",
+  "other",
+];
+
+const memberRoleSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: TEAM_ROLES,
+      default: "other",
+    },
+    joinedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: false }
+);
+
 const projectSchema = new mongoose.Schema(
   {
     name: {
@@ -80,6 +112,14 @@ const projectSchema = new mongoose.Schema(
     },
     members: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+    },
+    // INVARIANT: every user ID in `members` has exactly one matching entry in
+    // `memberRoles` (and vice versa). Only services/teamService.js (plus initial
+    // project creation and the backfill migration) may change either array so
+    // the two lists can never drift apart.
+    memberRoles: {
+      type: [memberRoleSchema],
       default: [],
     },
   },
