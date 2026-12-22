@@ -82,34 +82,35 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (hasNoSkills) {
-      setRecommended([]);
-      setRecLoading(false);
-      return;
-    }
+    if (hasNoSkills) return;
 
     let isActive = true;
-    async function loadRecommended() {
-      setRecLoading(true);
-      setRecError("");
-      try {
-        const data = await getRecommended(6);
-        if (isActive) setRecommended(data.projects || []);
-      } catch (err) {
+    getRecommended(6)
+      .then((data) => {
+        if (isActive) {
+          setRecommended(data.projects || []);
+          setRecError("");
+        }
+      })
+      .catch((err) => {
         if (isActive) {
           setRecError(
             err.response?.data?.message || "Could not load recommendations."
           );
         }
-      } finally {
+      })
+      .finally(() => {
         if (isActive) setRecLoading(false);
-      }
-    }
-    loadRecommended();
+      });
+
     return () => {
       isActive = false;
     };
   }, [hasNoSkills, recReloadKey]);
+
+  // Derive display values during render instead of resetting state inside useEffect.
+  const visibleRecommended = hasNoSkills ? [] : recommended;
+  const showRecLoading = !hasNoSkills && recLoading;
 
   const details = [
     { label: "Email", value: user?.email || "Unavailable", icon: Mail },
@@ -262,19 +263,23 @@ function Dashboard() {
               <p className="text-xs text-velvet-rose">{recError}</p>
               <button
                 type="button"
-                onClick={() => setRecReloadKey((k) => k + 1)}
+                onClick={() => {
+                  setRecLoading(true);
+                  setRecError("");
+                  setRecReloadKey((k) => k + 1);
+                }}
                 className="rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-1.5 text-xs font-semibold text-velvet-lavender-ink transition-colors"
               >
                 Try again
               </button>
             </div>
-          ) : recLoading ? (
+          ) : showRecLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {Array.from({ length: 3 }).map((_, idx) => (
                 <RecommendedSkeleton key={idx} />
               ))}
             </div>
-          ) : recommended.length === 0 ? (
+          ) : visibleRecommended.length === 0 ? (
             <div className="rounded-3xl border border-velvet-line/14 bg-velvet-card/60 p-8 text-center space-y-3">
               <p className="text-sm text-velvet-muted">
                 No recommendations yet. Complete your profile to get matches.
@@ -289,7 +294,7 @@ function Dashboard() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {recommended.map((project) => (
+              {visibleRecommended.map((project) => (
                 <ProjectCard key={project._id} project={project} />
               ))}
             </div>

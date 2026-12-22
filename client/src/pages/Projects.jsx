@@ -63,16 +63,19 @@ function Projects() {
   );
 
   const [searchInput, setSearchInput] = useState(filters.search);
+  const [prevSearch, setPrevSearch] = useState(filters.search);
   const [projects, setProjects] = useState([]);
   const [meta, setMeta] = useState({ page: 1, total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Sync search input when user navigates via Back/Forward or Clear filters.
-  useEffect(() => {
+  // Adjust local input state during render when URL search changes externally
+  // (Back/Forward navigation or "Clear filters"), avoiding an extra effect cycle.
+  if (filters.search !== prevSearch) {
+    setPrevSearch(filters.search);
     setSearchInput(filters.search);
-  }, [filters.search]);
+  }
 
   // Debounce search text by 400ms before updating the URL query string.
   useEffect(() => {

@@ -54,16 +54,45 @@ export function normalizeTags(list) {
  * @param {string[]} requiredSkills
  * @returns {{ ratio: number, points: number, max: number, matched: string[], missing: string[] }}
  */
+function roundOneDecimal(value) {
+  return Math.round(value * 10) / 10;
+}
+
 export function scoreSkills(userSkills, requiredSkills) {
-  // TODO (me): implement
-  void userSkills;
-  void requiredSkills;
+  const normalizedUser = normalizeTags(userSkills);
+  const normalizedRequired = normalizeTags(requiredSkills);
+
+  if (normalizedRequired.length === 0) {
+    return {
+      ratio: 0.5,
+      points: roundOneDecimal(0.5 * WEIGHTS.skills),
+      max: WEIGHTS.skills,
+      matched: [],
+      missing: [],
+    };
+  }
+
+  if (normalizedUser.length === 0) {
+    return {
+      ratio: 0,
+      points: 0,
+      max: WEIGHTS.skills,
+      matched: [],
+      missing: normalizedRequired,
+    };
+  }
+
+  const userSet = new Set(normalizedUser);
+  const matched = normalizedRequired.filter((skill) => userSet.has(skill));
+  const missing = normalizedRequired.filter((skill) => !userSet.has(skill));
+  const ratio = matched.length / normalizedRequired.length;
+
   return {
-    ratio: 0,
-    points: 0,
+    ratio,
+    points: roundOneDecimal(ratio * WEIGHTS.skills),
     max: WEIGHTS.skills,
-    matched: [],
-    missing: [],
+    matched,
+    missing,
   };
 }
 
@@ -80,15 +109,30 @@ export function scoreSkills(userSkills, requiredSkills) {
  * @returns {{ ratio: number, points: number, max: number, matched: string[] }}
  */
 export function scoreInterests(userInterests, category, technologies) {
-  // TODO (me): implement
-  void userInterests;
-  void category;
-  void technologies;
+  const normalizedInterests = normalizeTags(userInterests);
+  const techList = Array.isArray(technologies) ? technologies : [];
+  const topics = normalizeTags([category, ...techList]);
+
+  if (normalizedInterests.length === 0) {
+    return {
+      ratio: 0,
+      points: 0,
+      max: WEIGHTS.interests,
+      matched: [],
+    };
+  }
+
+  const topicSet = new Set(topics);
+  const matched = normalizedInterests.filter((interest) =>
+    topicSet.has(interest)
+  );
+  const ratio = Math.min(1, matched.length / 2);
+
   return {
-    ratio: 0,
-    points: 0,
+    ratio,
+    points: roundOneDecimal(ratio * WEIGHTS.interests),
     max: WEIGHTS.interests,
-    matched: [],
+    matched,
   };
 }
 
@@ -104,12 +148,22 @@ export function scoreInterests(userInterests, category, technologies) {
  * @returns {{ ratio: number, points: number, max: number }}
  */
 export function scoreExperience(userLevel, projectDifficulty) {
-  // TODO (me): implement
-  void userLevel;
-  void projectDifficulty;
+  let ratio = 0;
+
+  if (
+    Object.hasOwn(LEVEL_SCORES, userLevel) &&
+    Object.hasOwn(LEVEL_SCORES, projectDifficulty)
+  ) {
+    const gap = LEVEL_SCORES[userLevel] - LEVEL_SCORES[projectDifficulty];
+    if (gap === 0) ratio = 1.0;
+    else if (gap === 1) ratio = 0.75;
+    else if (gap === 2 || gap === -1) ratio = 0.5;
+    else ratio = 0;
+  }
+
   return {
-    ratio: 0,
-    points: 0,
+    ratio,
+    points: roundOneDecimal(ratio * WEIGHTS.experience),
     max: WEIGHTS.experience,
   };
 }
@@ -123,11 +177,13 @@ export function scoreExperience(userLevel, projectDifficulty) {
  * @returns {{ ratio: number, points: number, max: number }}
  */
 export function scoreAvailability(availability) {
-  // TODO (me): implement
-  void availability;
+  const ratio = Object.hasOwn(AVAILABILITY_SCORES, availability)
+    ? AVAILABILITY_SCORES[availability]
+    : 0;
+
   return {
-    ratio: 0,
-    points: 0,
+    ratio,
+    points: roundOneDecimal(ratio * WEIGHTS.availability),
     max: WEIGHTS.availability,
   };
 }
@@ -142,7 +198,6 @@ export function scoreAvailability(availability) {
  * @returns {{ score: number, breakdown: { skills: object, interests: object, experience: object, availability: object } }}
  */
 export function calculateCompatibility(user, project) {
-  // TODO (me): implement
   const skills = scoreSkills(user?.skills, project?.requiredSkills);
   const interests = scoreInterests(
     user?.interests,
@@ -155,8 +210,15 @@ export function calculateCompatibility(user, project) {
   );
   const availability = scoreAvailability(user?.availability);
 
+  const score = Math.round(
+    WEIGHTS.skills * skills.ratio +
+      WEIGHTS.interests * interests.ratio +
+      WEIGHTS.experience * experience.ratio +
+      WEIGHTS.availability * availability.ratio
+  );
+
   return {
-    score: 0,
+    score,
     breakdown: { skills, interests, experience, availability },
   };
 }
