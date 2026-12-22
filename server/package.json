@@ -10,7 +10,8 @@
     "migrate:team-roles": "node utils/backfillMemberRoles.js",
     "test": "node --test",
     "test:sockets": "node scripts/socketSmokeTest.mjs",
-    "test:github": "node scripts/githubSmoke.mjs"
+    "test:github": "node scripts/githubSmoke.mjs",
+    "test:notifications": "node scripts/notificationSmokeTest.mjs"
   },
   "keywords": [],
   "author": "",

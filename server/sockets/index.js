@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import { authenticateSocket } from "./auth.js";
 import { PresenceTracker } from "./presence.js";
 import { registerChatHandlers } from "./chatHandlers.js";
+import { userRoom } from "./events.js";
 
 /*
  * SERVER HARDENING NOTES (important interview talking points):
@@ -54,6 +55,8 @@ export function initSocket(httpServer) {
   ioInstance.use(authenticateSocket);
 
   ioInstance.on("connection", (socket) => {
+    // Join the user's personal room FIRST so live notifications reach every tab.
+    socket.join(userRoom(socket.data.user.id));
     registerChatHandlers(ioInstance, socket, presence);
   });
 

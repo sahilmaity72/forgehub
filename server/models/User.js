@@ -99,6 +99,14 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    notificationPrefs: {
+      requests: { type: Boolean, default: true },
+      team: { type: Boolean, default: true },
+      tasks: { type: Boolean, default: true },
+      deadlines: { type: Boolean, default: true },
+      chat: { type: Boolean, default: true },
+    },
+
     previousProjects: {
       type: [previousProjectSchema],
       default: [],

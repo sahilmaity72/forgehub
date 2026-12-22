@@ -3,6 +3,8 @@ import Task from "../models/Task.js";
 import { changeRole, releaseSlot } from "../services/teamService.js";
 import { emitToProject, forceLeaveProject } from "../services/realtime.js";
 import { EVENTS } from "../sockets/events.js";
+import { notifyAsync } from "../services/notificationService.js";
+import { dedupeKeys, toHourBucket } from "../utils/dedupeKeys.js";
 import { validateRoleUpdate } from "../utils/requestValidators.js";
 
 export const getTeam = async (req, res, next) => {
@@ -113,6 +115,20 @@ export const removeMember = async (req, res, next) => {
     emitToProject(req.project._id, EVENTS.TEAM_CHANGED, {
       projectId: String(req.project._id),
     });
+
+    if (!isSelf) {
+      notifyAsync({
+        recipients: [userId],
+        type: "team:removed",
+        actorId: req.user._id,
+        projectId: req.project._id,
+        dedupeKey: dedupeKeys.removed(req.project._id, userId, toHourBucket()),
+        ctx: {
+          projectId: String(req.project._id),
+          projectName: req.project.name,
+        },
+      });
+    }
 
     return res.status(200).json({
       message: isSelf ? "Left the team" : "Member removed",

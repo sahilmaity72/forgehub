@@ -6,6 +6,7 @@ import {
 } from "../utils/messageValidators.js";
 import { createRateLimiter } from "./rateLimiter.js";
 import { EVENTS, projectRoom } from "./events.js";
+import { upsertChatUnread } from "../services/notificationService.js";
 
 const TYPING_THROTTLE_MS = 1000;
 
@@ -138,7 +139,27 @@ export function registerChatHandlers(io, socket, presence) {
       // Only broadcast on initial creation so duplicate retries stay quiet.
       if (!isDuplicate) {
         io.to(room).emit(EVENTS.MESSAGE_NEW, message);
-        // Phase 10: notify offline team members here
+
+        // Notify project members NOT currently in this chat room (off the ack critical path).
+        Project.findById(updates.projectId)
+          .select("name owner members")
+          .lean()
+          .then((proj) => {
+            if (!proj) return;
+            const onlineSet = new Set(presence.onlineUsers(updates.projectId));
+            const allMembers = [proj.owner, ...(proj.members || [])].map(String);
+            const recipients = allMembers.filter(
+              (memberId) => memberId !== user.id && !onlineSet.has(memberId)
+            );
+            if (recipients.length === 0) return;
+            upsertChatUnread({
+              recipients,
+              projectId: updates.projectId,
+              actorId: user.id,
+              ctx: { projectName: proj.name },
+            }).catch(() => {});
+          })
+          .catch(() => {});
       }
 
       return reply(ack, { ok: true, message });

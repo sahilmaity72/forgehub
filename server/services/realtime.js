@@ -1,4 +1,4 @@
-import { EVENTS, projectRoom } from "../sockets/events.js";
+import { EVENTS, projectRoom, userRoom } from "../sockets/events.js";
 import { getIO, presence } from "../sockets/index.js";
 
 // Helpers called by REST controllers. Both silently no-op when Socket.IO is
@@ -8,6 +8,12 @@ export function emitToProject(projectId, event, payload) {
   const io = getIO();
   if (!io) return;
   io.to(projectRoom(projectId)).emit(event, payload);
+}
+
+export function emitToUser(userId, event, payload) {
+  const io = getIO();
+  if (!io) return;
+  io.to(userRoom(userId)).emit(event, payload);
 }
 
 /**

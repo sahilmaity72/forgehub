@@ -8,6 +8,7 @@ import projectRoutes from "./routes/projectRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import githubRoutes from "./routes/githubRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
 
 function parseAllowedOrigins() {
@@ -116,6 +117,7 @@ export function createApp(options = {}) {
   app.use("/api/requests", requestRoutes);
   app.use("/api/tasks", taskRoutes);
   app.use("/api/github", githubRoutes);
+  app.use("/api/notifications", notificationRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

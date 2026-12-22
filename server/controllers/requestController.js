@@ -5,6 +5,8 @@ import { calculateCompatibility } from "../services/matchingService.js";
 import { claimSlot } from "../services/teamService.js";
 import { emitToProject } from "../services/realtime.js";
 import { EVENTS } from "../sockets/events.js";
+import { notifyAsync } from "../services/notificationService.js";
+import { dedupeKeys } from "../utils/dedupeKeys.js";
 import { parsePagination } from "../utils/pagination.js";
 import {
   parseRequestStatusFilter,
@@ -71,7 +73,18 @@ export const createRequest = async (req, res, next) => {
       ...updates,
     });
 
-    // Phase 10: notify the project owner here about the new request
+    notifyAsync({
+      recipients: [project.owner],
+      type: "request:new",
+      actorId: req.user._id,
+      projectId: project._id,
+      dedupeKey: dedupeKeys.requestNew(request._id),
+      ctx: {
+        actorName: req.user.name,
+        projectId: String(project._id),
+        projectName: project.name,
+      },
+    });
     return res.status(201).json(request);
   } catch (error) {
     if (error.code === 11000) {
@@ -153,7 +166,35 @@ export const acceptRequest = async (req, res, next) => {
         projectId: String(project._id),
       });
 
-      // Phase 10: notify the applicant here that their request was accepted
+      const otherMembers = (updatedProject.members || []).filter(
+        (m) => String(m) !== String(existing.applicant)
+      );
+      notifyAsync({
+        recipients: [existing.applicant],
+        type: "request:accepted",
+        actorId: req.user._id,
+        projectId: project._id,
+        dedupeKey: dedupeKeys.requestDecision(accepted._id),
+        ctx: {
+          projectId: String(project._id),
+          projectName: project.name,
+        },
+      });
+      if (otherMembers.length > 0) {
+        const applicantUser = await mongoose.model("User").findById(existing.applicant).select("name").lean();
+        notifyAsync({
+          recipients: otherMembers,
+          type: "team:member-joined",
+          actorId: req.user._id,
+          projectId: project._id,
+          dedupeKey: dedupeKeys.memberJoined(project._id, existing.applicant),
+          ctx: {
+            actorName: applicantUser?.name || "A developer",
+            projectId: String(project._id),
+            projectName: project.name,
+          },
+        });
+      }
       return res.status(200).json({
         request: accepted,
         memberCount: updatedProject.members.length,
@@ -194,7 +235,18 @@ export const rejectRequest = async (req, res, next) => {
       return res.status(409).json({ message: "Request is no longer pending" });
     }
 
-    // Phase 10: notify the applicant here that their request was rejected
+    notifyAsync({
+      recipients: [existing.applicant],
+      type: "request:rejected",
+      actorId: req.user._id,
+      projectId: project._id,
+      dedupeKey: dedupeKeys.requestDecision(rejected._id),
+      ctx: {
+        projectId: String(project._id),
+        projectName: project.name,
+        note: updates.note,
+      },
+    });
     return res.status(200).json(rejected);
   } catch (error) {
     return next(error);

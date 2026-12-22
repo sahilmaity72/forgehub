@@ -31,9 +31,16 @@ export const EVENTS = Object.freeze({
   TASKS_CHANGED: "tasks:changed",
   TEAM_CHANGED: "team:changed",
   ROOM_KICKED: "room:kicked",
+  NOTIFICATION_NEW: "notification:new",
+  NOTIFICATION_UPDATE: "notification:update",
+  NOTIFICATION_COUNT: "notification:count",
 });
 
 // Helper so every room name follows one exact format across handlers and services.
 export function projectRoom(projectId) {
   return `project:${String(projectId)}`;
+}
+
+export function userRoom(userId) {
+  return `user:${String(userId)}`;
 }

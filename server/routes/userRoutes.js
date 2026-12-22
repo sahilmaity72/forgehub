@@ -3,11 +3,13 @@ import { protect } from "../middleware/authMiddleware.js";
 import { handleAvatarUpload } from "../middleware/uploadMiddleware.js";
 import {
   getMyProfile,
+  getNotificationPreferences,
   getPublicProfile,
   linkGithub,
   removeAvatar,
   unlinkGithub,
   updateMyProfile,
+  updateNotificationPreferences,
   uploadAvatar,
 } from "../controllers/userController.js";
 
@@ -21,6 +23,8 @@ router.post("/me/avatar", protect, handleAvatarUpload, uploadAvatar);
 router.delete("/me/avatar", protect, removeAvatar);
 router.put("/me/github", protect, linkGithub);
 router.delete("/me/github", protect, unlinkGithub);
+router.get("/me/notification-preferences", protect, getNotificationPreferences);
+router.put("/me/notification-preferences", protect, updateNotificationPreferences);
 router.get("/:id", protect, getPublicProfile);
 
 export default router;

@@ -5,6 +5,8 @@ import { validateProfileUpdate } from "../utils/validators.js";
 import { parseGithubUsername } from "../utils/githubParsers.js";
 import { fetchUser } from "../services/githubService.js";
 import { sendGithubError } from "./githubController.js";
+import { DEFAULT_PREFERENCES } from "../utils/notificationTypes.js";
+import { validatePreferences } from "../utils/notificationValidators.js";
 
 const PUBLIC_PROFILE_FIELDS =
   "name avatar bio skills interests experienceLevel availability githubUsername githubLinkedAt previousProjects createdAt";
@@ -176,6 +178,38 @@ export const unlinkGithub = async (req, res, next) => {
       { returnDocument: "after" }
     );
     return res.status(200).json(updatedUser);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getNotificationPreferences = async (req, res) => {
+  return res.status(200).json({
+    ...DEFAULT_PREFERENCES,
+    ...(req.user.notificationPrefs || {}),
+  });
+};
+
+export const updateNotificationPreferences = async (req, res, next) => {
+  try {
+    const { updates, error } = validatePreferences(req.body);
+    if (error) return res.status(400).json({ message: error });
+
+    const setFields = {};
+    for (const [key, val] of Object.entries(updates)) {
+      setFields[`notificationPrefs.${key}`] = val;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: setFields },
+      { returnDocument: "after" }
+    );
+
+    return res.status(200).json({
+      ...DEFAULT_PREFERENCES,
+      ...(updatedUser?.notificationPrefs || {}),
+    });
   } catch (error) {
     return next(error);
   }

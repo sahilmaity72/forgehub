@@ -19,6 +19,8 @@ import {
 } from "../services/taskService.js";
 import { emitToProject } from "../services/realtime.js";
 import { EVENTS } from "../sockets/events.js";
+import { notifyAsync } from "../services/notificationService.js";
+import { dedupeKeys, toHourBucket } from "../utils/dedupeKeys.js";
 
 const MAX_TASKS_PER_PROJECT = 300;
 
@@ -64,7 +66,22 @@ export const createTask = async (req, res, next) => {
     await task.populate("assignee", "name avatar");
     await task.populate("createdBy", "name");
 
-    // Phase 10: notify the assignee here
+    if (updates.assignee) {
+      notifyAsync({
+        recipients: [updates.assignee],
+        type: "task:assigned",
+        actorId: req.user._id,
+        projectId: req.project._id,
+        dedupeKey: dedupeKeys.assigned(task._id, updates.assignee, toHourBucket()),
+        ctx: {
+          actorName: req.user.name,
+          projectId: String(req.project._id),
+          projectName: req.project.name,
+          taskId: String(task._id),
+          taskTitle: task.title,
+        },
+      });
+    }
     emitToProject(req.project._id, EVENTS.TASKS_CHANGED, {
       projectId: String(req.project._id),
       actorId: String(req.user._id),
@@ -175,7 +192,20 @@ export const updateTask = async (req, res, next) => {
     await task.populate("createdBy", "name");
 
     if (updates.assignee && String(updates.assignee) !== previousAssignee) {
-      // Phase 10: notify the assignee here
+      notifyAsync({
+        recipients: [updates.assignee],
+        type: "task:assigned",
+        actorId: req.user._id,
+        projectId: req.project._id,
+        dedupeKey: dedupeKeys.assigned(task._id, updates.assignee, toHourBucket()),
+        ctx: {
+          actorName: req.user.name,
+          projectId: String(req.project._id),
+          projectName: req.project.name,
+          taskId: String(task._id),
+          taskTitle: task.title,
+        },
+      });
     }
 
     emitToProject(req.project._id, EVENTS.TASKS_CHANGED, {
@@ -250,7 +280,7 @@ export const deleteTask = async (req, res, next) => {
 
 export const getMyTasks = async (req, res, next) => {
   try {
-    // Phase 10: deadline reminders
+    // Deadline reminders are handled asynchronously by jobs/deadlineJob.js.
     const docs = await Task.aggregate([
       {
         $match: {

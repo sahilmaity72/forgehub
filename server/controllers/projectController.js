@@ -3,6 +3,7 @@ import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
 import Task from "../models/Task.js";
 import Message from "../models/Message.js";
+import Notification from "../models/Notification.js";
 import { parseGithubRepo } from "../utils/githubParsers.js";
 import { fetchRepo, fetchRepoLanguages } from "../services/githubService.js";
 import { sendGithubError } from "./githubController.js";
@@ -327,6 +328,7 @@ export const deleteProject = async (req, res, next) => {
       CollaborationRequest.deleteMany({ project: deleted._id }),
       Task.deleteMany({ project: deleted._id }),
       Message.deleteMany({ project: deleted._id }),
+      Notification.deleteMany({ project: deleted._id }),
     ]);
 
     return res.status(200).json({ message: "Project deleted" });
