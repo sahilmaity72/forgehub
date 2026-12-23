@@ -4,11 +4,19 @@
   "description": "",
   "main": "index.js",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
+    "start": "node server.js",
     "dev": "nodemon server.js",
     "seed:projects": "node utils/seedProjects.js",
+    "seed:demo": "node scripts/seedDemo.js",
     "migrate:team-roles": "node utils/backfillMemberRoles.js",
+    "gen-secret": "node scripts/generateSecret.mjs",
     "test": "node --test",
+    "test:unit": "node --test test/*.test.js",
+    "test:integration": "node --test test/integration/*.test.js",
     "test:sockets": "node scripts/socketSmokeTest.mjs",
     "test:github": "node scripts/githubSmoke.mjs",
     "test:notifications": "node scripts/notificationSmokeTest.mjs",
@@ -34,6 +42,7 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.1.14",
     "socket.io-client": "^4.8.4"
   }

@@ -1,7 +1,9 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import mongoose from "mongoose";
 import { rateLimit } from "express-rate-limit";
+import { requestLogger } from "./middleware/requestLogger.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
@@ -81,6 +83,39 @@ export function createApp(options = {}) {
   app.use(cors(createCorsOptions()));
   app.use(express.json({ limit: "100kb" }));
 
+  // Liveness vs readiness (exempt from rate limits and request logging):
+  // - /api/health (liveness): is the Node process alive and answering HTTP?
+  // - /api/health/ready (readiness): can this instance safely serve traffic
+  //   (MongoDB connected AND answers a ping within 2 seconds)?
+  app.get("/api/health", (_req, res) => {
+    res.status(200).json({
+      status: "ok",
+      uptimeSec: Math.floor(process.uptime()),
+    });
+  });
+
+  app.get("/api/health/ready", async (_req, res) => {
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+      return res.status(503).json({ status: "not-ready" });
+    }
+    let timer;
+    try {
+      await Promise.race([
+        mongoose.connection.db.admin().ping(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("ping timeout")), 2000);
+        }),
+      ]);
+      return res.status(200).json({ status: "ready" });
+    } catch {
+      return res.status(503).json({ status: "not-ready" });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  app.use(requestLogger);
+
   if (enableRateLimit) {
     const apiLimiter = rateLimit({
       windowMs: 15 * 60 * 1000, // 15 minutes
@@ -108,10 +143,6 @@ export function createApp(options = {}) {
 
   app.get("/", (req, res) => {
     res.send("Hello ForgeHub");
-  });
-
-  app.get("/api/health", (req, res) => {
-    res.json({ status: "ok", message: "ForgeHub API is running" });
   });
 
   app.use("/api/auth", authRoutes);

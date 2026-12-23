@@ -59,7 +59,16 @@ export function errorHandler(err, req, res, _next) {
     return res.status(statusCode).json({ message: err.message });
   }
 
-  // Unexpected server errors: log server-side only, never expose stack traces.
-  console.error("Unhandled error:", isProd ? err?.message : err?.stack || err?.message);
-  return res.status(500).json({ message: "Server error" });
+  // Unexpected 5xx errors: log server-side once with requestId; never expose
+  // internal messages or stack traces in production responses.
+  const requestId = req?.requestId || null;
+  console.error(
+    `Unhandled error requestId=${requestId || "-"}:`,
+    isProd ? err?.message : err?.stack || err?.message
+  );
+  return res.status(500).json(
+    isProd
+      ? { message: "Something went wrong", ...(requestId ? { requestId } : {}) }
+      : { message: "Server error", ...(requestId ? { requestId } : {}) }
+  );
 }

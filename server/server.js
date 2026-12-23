@@ -1,10 +1,21 @@
 import "dotenv/config";
 import http from "node:http";
 import mongoose from "mongoose";
+import { validateEnv } from "./config/envSchema.js";
 import app from "./app.js";
 import { initSocket } from "./sockets/index.js";
 import { logGithubTokenStatus } from "./services/githubService.js";
 import { startDeadlineJob } from "./jobs/deadlineJob.js";
+
+const isProd = process.env.NODE_ENV === "production";
+const envReport = validateEnv(process.env, { production: isProd });
+if (envReport.errors.length > 0) {
+  for (const err of envReport.errors) console.error(`ENV ERROR: ${err}`);
+  process.exit(1);
+}
+if (envReport.warnings.length > 0) {
+  for (const warn of envReport.warnings) console.warn(`ENV WARN: ${warn}`);
+}
 
 const PORT = process.env.PORT || 5000;
 
