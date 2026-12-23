@@ -99,6 +99,53 @@ function NotFoundPage() {
   );
 }
 
+const ROUTE_TITLES = [
+  { prefix: "/admin/audit", title: "Audit Log — ForgeHub Admin" },
+  { prefix: "/admin/content", title: "Content — ForgeHub Admin" },
+  { prefix: "/admin/reports", title: "Reports — ForgeHub Admin" },
+  { prefix: "/admin/users", title: "Users — ForgeHub Admin" },
+  { prefix: "/admin", title: "Admin Overview — ForgeHub" },
+  { prefix: "/showcase", title: "Showcase — ForgeHub" },
+  { prefix: "/bookmarks", title: "Bookmarks — ForgeHub" },
+  { prefix: "/projects/new", title: "New Project — ForgeHub" },
+  { prefix: "/projects", title: "Projects — ForgeHub" },
+  { prefix: "/my-projects", title: "My Projects — ForgeHub" },
+  { prefix: "/my-requests", title: "My Requests — ForgeHub" },
+  { prefix: "/settings/notifications", title: "Notification Settings — ForgeHub" },
+  { prefix: "/notifications", title: "Notifications — ForgeHub" },
+  { prefix: "/profile/edit", title: "Edit Profile — ForgeHub" },
+  { prefix: "/profile", title: "Profile — ForgeHub" },
+  { prefix: "/dashboard", title: "Dashboard — ForgeHub" },
+  { prefix: "/login", title: "Login — ForgeHub" },
+  { prefix: "/register", title: "Sign Up — ForgeHub" },
+  { prefix: "/suspended", title: "Account Suspended — ForgeHub" },
+];
+
+function RouteFocusManager() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const match = ROUTE_TITLES.find((item) => pathname.startsWith(item.prefix));
+    document.title = match ? match.title : "ForgeHub — Find your team. Craft something real.";
+
+    // Move focus to the page's main heading or region after lazy render settles.
+    const timer = setTimeout(() => {
+      const target =
+        document.querySelector("main h1") ||
+        document.querySelector("main") ||
+        document.getElementById("main-content");
+      if (target) {
+        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+      }
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
+  return null;
+}
+
 function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -119,12 +166,20 @@ function App() {
       <SocketProvider>
       <NotificationProvider>
       <div className="min-h-screen bg-velvet-bg text-velvet-ink">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-velvet-lavender focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-velvet-lavender-ink focus:outline-none"
+        >
+          Skip to main content
+        </a>
+        <RouteFocusManager />
         <OfflineBanner />
         <Navbar onOpenCommandPalette={() => setPaletteOpen(true)} />
         <CommandPalette
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
         />
+        <div id="main-content">
         <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -287,6 +342,7 @@ function App() {
             </Routes>
           </Suspense>
         </ErrorBoundary>
+        </div>
         <Toaster
           position="top-right"
           toastOptions={{

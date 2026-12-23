@@ -51,3 +51,17 @@
     radial-gradient(48% 50% at 72% 18%, rgb(124 92 191 / 0.24) 0%, transparent 70%),
     radial-gradient(42% 45% at 24% 28%, rgb(212 126 163 / 0.16) 0%, transparent 70%);
 }
+
+/* Respect users who prefer reduced motion across all transitions and spinners */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

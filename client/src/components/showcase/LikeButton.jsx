@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
 import { likeShowcase, unlikeShowcase } from "../../services/showcaseService";
 
-function LikeButton({ slug, liked = false, likeCount = 0, onChange, size = "sm" }) {
+function LikeButton({ slug, liked = false, likeCount = 0, isOwner = false, onChange, size = "sm" }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -20,7 +20,7 @@ function LikeButton({ slug, liked = false, likeCount = 0, onChange, size = "sm" 
       navigate("/login", { state: { from: location } });
       return;
     }
-    if (busy) return;
+    if (busy || isOwner) return;
 
     const prevLiked = liked;
     const prevCount = likeCount;
@@ -51,7 +51,8 @@ function LikeButton({ slug, liked = false, likeCount = 0, onChange, size = "sm" 
     <button
       type="button"
       onClick={handleToggle}
-      disabled={busy}
+      disabled={busy || isOwner}
+      title={isOwner ? "You can't like your own project" : undefined}
       aria-pressed={liked}
       aria-label={liked ? `Unlike showcase (${likeCount} likes)` : `Like showcase (${likeCount} likes)`}
       className={`inline-flex items-center gap-1.5 rounded-full border font-mono transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-rose disabled:opacity-60 ${padding} ${

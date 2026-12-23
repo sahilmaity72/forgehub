@@ -72,8 +72,18 @@ api.interceptors.request.use(
 
 // Response interceptor: normalize errors consistently and handle 401 expiry.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    window.dispatchEvent(
+      new CustomEvent("forgehub:server-status", { detail: { reachable: true } })
+    );
+    return response;
+  },
   (error) => {
+    if (!error?.response && error?.code !== "ERR_CANCELED") {
+      window.dispatchEvent(
+        new CustomEvent("forgehub:server-status", { detail: { reachable: false } })
+      );
+    }
     const requestUrl = error.config?.url || "";
     const isAuthFormRequest =
       requestUrl.includes("/auth/login") ||
