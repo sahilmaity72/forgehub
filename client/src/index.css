@@ -43,6 +43,14 @@
     background-color: rgb(223 210 255 / 0.25);
     color: var(--color-velvet-ink);
   }
+
+  /* Headings/landmarks focused programmatically by RouteFocusManager stay
+     accessible to screen readers without drawing a jagged focus box. */
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus,
+  #main-content[tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 
 /* Soft Midnight Velvet ambient background glow */

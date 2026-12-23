@@ -48,10 +48,12 @@ function ProjectBookmarkButton({
       disabled={busy}
       aria-pressed={bookmarked}
       aria-label={bookmarked ? "Remove project bookmark" : "Bookmark project"}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender ${
+      className={`inline-flex h-7 items-center justify-center gap-1 rounded-full border font-mono text-[11px] transition-colors disabled:opacity-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender ${
+        showCount ? "px-2.5" : "w-7"
+      } ${
         bookmarked
           ? "border-velvet-lavender/45 bg-velvet-lavender/15 text-velvet-lavender"
-          : "border-velvet-line/18 bg-velvet-surface/80 text-velvet-muted hover:text-velvet-ink"
+          : "border-velvet-line/18 bg-velvet-surface/80 text-velvet-muted hover:text-velvet-ink hover:border-velvet-line/35"
       }`}
     >
       <Bookmark

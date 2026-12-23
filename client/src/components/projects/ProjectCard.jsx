@@ -43,7 +43,7 @@ function ProjectCard({ project, onBookmarkChange }) {
   }
 
   return (
-    <article className="card-lift fade-in group relative flex flex-col justify-between gap-5 rounded-3xl border border-velvet-line/14 bg-velvet-card/70 hover:bg-velvet-elevated/80 hover:border-velvet-lavender/30 backdrop-blur-md p-6 focus-within:ring-2 focus-within:ring-velvet-lavender">
+    <article className="card-lift fade-in group relative flex flex-col justify-between gap-5 rounded-3xl border border-velvet-line/14 bg-velvet-card/75 hover:bg-velvet-elevated/85 hover:border-velvet-lavender/35 shadow-[inset_0_1px_0_rgb(255_255_255_/_0.05)] backdrop-blur-md p-6 focus-within:ring-2 focus-within:ring-velvet-lavender">
       <div className="space-y-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">

@@ -42,11 +42,11 @@ function CompatibilityBadge({ score }) {
     <span
       role="img"
       aria-label={`${clamped} percent match (${band.label})`}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium shrink-0 ${band.pill}`}
+      className={`inline-flex h-7 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 font-mono text-[11px] font-medium tabular-nums shrink-0 ${band.pill}`}
     >
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 18 18"
         className="-rotate-90 shrink-0"
         aria-hidden="true"
