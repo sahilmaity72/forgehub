@@ -220,7 +220,7 @@ function Dashboard() {
         </header>
 
         {percent < 100 && (
-          <section className="rounded-2xl bg-velvet-card/70 backdrop-blur-md border border-velvet-line/14 shadow-[inset_0_1px_0_rgb(255_255_255_/_0.04)] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <section className="rounded-2xl bg-velvet-card/70 backdrop-blur-md border border-velvet-line/14 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
               <div className="flex items-center gap-3 shrink-0">
                 <span className="font-mono text-xs font-semibold tabular-nums text-velvet-lavender">

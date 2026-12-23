@@ -22,7 +22,7 @@ function HeroSection() {
       />
 
       <div className="relative max-w-4xl mx-auto text-center fade-in">
-        <p className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-card/60 backdrop-blur-md px-4 py-1.5 text-xs text-velvet-body shadow-[inset_0_1px_0_rgb(255_255_255_/_0.05)]">
+        <p className="inline-flex items-center gap-2 rounded-full border border-velvet-line/20 bg-velvet-card/60 backdrop-blur-md px-4 py-1.5 text-xs text-velvet-body shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]">
           <span
             aria-hidden="true"
             className="w-1.5 h-1.5 rounded-full bg-velvet-rose"

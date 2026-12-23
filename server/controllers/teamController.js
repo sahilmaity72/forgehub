@@ -113,7 +113,8 @@ export const removeMember = async (req, res, next) => {
     );
 
     // Kick their open sockets out of the chat room, then tell remaining members.
-    await forceLeaveProject(req.project._id, userId);
+    // Best-effort: DB removal already succeeded, so socket cleanup must never trigger a 500.
+    await Promise.resolve(forceLeaveProject(req.project._id, userId)).catch(() => {});
     emitToProject(req.project._id, EVENTS.TEAM_CHANGED, {
       projectId: String(req.project._id),
     });

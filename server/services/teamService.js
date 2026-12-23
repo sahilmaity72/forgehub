@@ -26,6 +26,7 @@ export async function claimSlot(projectId, userId, role = "other") {
         members: userId,
         memberRoles: { user: userId, role, joinedAt: new Date() },
       },
+      $set: { lastActivityAt: new Date() },
     },
     { returnDocument: "after" }
   );
@@ -42,6 +43,7 @@ export async function releaseSlot(projectId, userId) {
         members: userId,
         memberRoles: { user: userId },
       },
+      $set: { lastActivityAt: new Date() },
     },
     { returnDocument: "after" }
   );
@@ -53,7 +55,7 @@ export async function releaseSlot(projectId, userId) {
 export async function changeRole(projectId, userId, role) {
   return Project.findOneAndUpdate(
     { _id: projectId, "memberRoles.user": userId },
-    { $set: { "memberRoles.$.role": role } },
+    { $set: { "memberRoles.$.role": role, lastActivityAt: new Date() } },
     { returnDocument: "after" }
   );
 }

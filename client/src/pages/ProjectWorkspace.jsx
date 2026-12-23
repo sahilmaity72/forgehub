@@ -197,6 +197,9 @@ function ProjectWorkspace() {
       getTeam(id)
         .then((data) => setMembers(data.members || []))
         .catch(() => {});
+      // Also refresh tasks & stats so removed members are cleared from open task cards live.
+      if (tasksRefreshTimerRef.current) clearTimeout(tasksRefreshTimerRef.current);
+      tasksRefreshTimerRef.current = setTimeout(flushTasksRefresh, 300);
     };
 
     const handleKicked = (payload) => {

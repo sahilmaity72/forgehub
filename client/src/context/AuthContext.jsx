@@ -30,8 +30,12 @@ export function AuthProvider({ children }) {
           setUser(profile);
         }
       } catch (err) {
-        // Clear token ONLY on 401 so temporary network blips or 500s never log users out.
-        if (err?.response?.status === 401) {
+        // Clear token on 401 OR account suspension (403 ACCOUNT_SUSPENDED)
+        // so suspended users are never stuck with a dead token in localStorage.
+        const isSuspended =
+          err?.response?.status === 403 &&
+          err?.response?.data?.code === "ACCOUNT_SUSPENDED";
+        if (err?.response?.status === 401 || isSuspended) {
           localStorage.removeItem(TOKEN_KEY);
           if (isActive) {
             setToken(null);
@@ -64,7 +68,9 @@ export function AuthProvider({ children }) {
       profile = {
         _id: authData._id,
         name: authData.name,
+        username: authData.username || "",
         email: authData.email,
+        emailVerified: Boolean(authData.emailVerified),
       };
     }
 
@@ -93,6 +99,14 @@ export function AuthProvider({ children }) {
     setUser((prev) => (prev ? { ...prev, ...partialUser } : partialUser));
   }, []);
 
+  // Updates both localStorage and React state so SocketContext reconnects
+  // immediately with the fresh JWT after a password change.
+  const updateToken = useCallback((nextToken) => {
+    if (!nextToken) return;
+    localStorage.setItem(TOKEN_KEY, nextToken);
+    setToken(nextToken);
+  }, []);
+
   const value = {
     user,
     token,
@@ -101,6 +115,7 @@ export function AuthProvider({ children }) {
     login,
     logout,
     updateUser,
+    updateToken,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

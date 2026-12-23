@@ -607,14 +607,24 @@ function ProjectDetail() {
           )}
 
           <section className="rounded-2xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
-                Team members
-              </h2>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-velvet-lavender">
-                <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                {memberCount} / {project.maxTeamSize}
-              </span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+                  Team members
+                </h2>
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-velvet-lavender">
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                  {memberCount} / {project.maxTeamSize}
+                </span>
+              </div>
+              {isOwner && (
+                <Link
+                  to={`/projects/${project._id}/workspace`}
+                  className="font-mono text-[11px] text-velvet-lavender hover:text-velvet-ink transition-colors"
+                >
+                  Manage team →
+                </Link>
+              )}
             </div>
 
             <ul className="divide-y divide-velvet-line/10">

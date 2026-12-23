@@ -6,7 +6,7 @@ import {
   normalizeUsername,
   validateNewPassword,
 } from "../utils/accountValidators.js";
-import { createExpiringToken, hashToken, isTokenExpired } from "../utils/tokenUtils.js";
+import { createExpiringToken, hashToken } from "../utils/tokenUtils.js";
 import { computeProfileCompleteness } from "../utils/profileCompleteness.js";
 import {
   sendPasswordResetEmail,
@@ -207,17 +207,24 @@ export const verifyEmail = async (req, res, next) => {
     if (!rawToken) return res.status(400).json({ message: "Verification token is required" });
 
     const tokenHash = hashToken(rawToken);
-    const user = await User.findOne({ emailVerificationTokenHash: tokenHash }).select(
-      "+emailVerificationTokenHash +emailVerificationExpiresAt"
+    // Atomic single-use consume: prevents two concurrent requests from both succeeding.
+    const user = await User.findOneAndUpdate(
+      {
+        emailVerificationTokenHash: tokenHash,
+        emailVerificationExpiresAt: { $gt: new Date() },
+      },
+      {
+        $set: { emailVerified: true },
+        $unset: {
+          emailVerificationTokenHash: 1,
+          emailVerificationExpiresAt: 1,
+        },
+      },
+      { returnDocument: "after" }
     );
-    if (!user || isTokenExpired(user.emailVerificationExpiresAt)) {
+    if (!user) {
       return res.status(400).json({ message: "Verification link is invalid or expired" });
     }
-
-    user.emailVerified = true;
-    user.emailVerificationTokenHash = undefined;
-    user.emailVerificationExpiresAt = undefined;
-    await user.save();
 
     return res.status(200).json({ message: "Email verified successfully" });
   } catch (error) {
@@ -284,19 +291,26 @@ export const resetPassword = async (req, res, next) => {
     if (pwRes.error) return res.status(400).json({ message: pwRes.error });
 
     const tokenHash = hashToken(rawToken);
-    const user = await User.findOne({ passwordResetTokenHash: tokenHash }).select(
-      "+passwordResetTokenHash +passwordResetExpiresAt"
+    const hashedPassword = await bcrypt.hash(pwRes.value, 10);
+    // Atomic single-use consume: guarantees a reset link works at most once even under concurrency.
+    const user = await User.findOneAndUpdate(
+      {
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpiresAt: { $gt: new Date() },
+      },
+      {
+        $set: { password: hashedPassword },
+        $unset: {
+          passwordResetTokenHash: 1,
+          passwordResetExpiresAt: 1,
+        },
+        $inc: { tokenVersion: 1 },
+      },
+      { returnDocument: "after" }
     );
-    if (!user || isTokenExpired(user.passwordResetExpiresAt)) {
+    if (!user) {
       return res.status(400).json({ message: "Reset link is invalid or expired" });
     }
-
-    user.password = await bcrypt.hash(pwRes.value, 10);
-    user.passwordResetTokenHash = undefined;
-    user.passwordResetExpiresAt = undefined;
-    // Bump tokenVersion to invalidate every previously issued JWT immediately.
-    user.tokenVersion = (user.tokenVersion || 0) + 1;
-    await user.save();
 
     await disconnectUser(user._id, "").catch(() => {});
     return res.status(200).json({ message: "Password updated. Please log in with your new password." });

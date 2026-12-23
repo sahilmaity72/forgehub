@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2, LogOut, ShieldAlert, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
-import { TOKEN_KEY } from "../services/api";
 import { resendVerification } from "../services/authService";
 import {
   changePassword,
@@ -17,11 +16,23 @@ const inputClass =
   "w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 text-sm text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender";
 
 function AccountSettings() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, updateToken, logout } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState(user?.username || "");
+  const [prevUserUsername, setPrevUserUsername] = useState(user?.username || "");
   const [newEmail, setNewEmail] = useState(user?.email || "");
+  const [prevUserEmail, setPrevUserEmail] = useState(user?.email || "");
+
+  // Adjust inputs during render if auth profile hydrates after initial mount.
+  if ((user?.username || "") !== prevUserUsername) {
+    setPrevUserUsername(user?.username || "");
+    setUsername(user?.username || "");
+  }
+  if ((user?.email || "") !== prevUserEmail) {
+    setPrevUserEmail(user?.email || "");
+    setNewEmail(user?.email || "");
+  }
   const [emailPw, setEmailPw] = useState("");
   const [currPw, setCurrPw] = useState("");
   const [nextPw, setNextPw] = useState("");
@@ -120,7 +131,7 @@ function AccountSettings() {
           e.preventDefault();
           run("password", async () => {
             const res = await changePassword(currPw, nextPw);
-            if (res.token) localStorage.setItem(TOKEN_KEY, res.token);
+            if (res.token) updateToken(res.token);
             setCurrPw("");
             setNextPw("");
             toast.success(res.message || "Password updated");
