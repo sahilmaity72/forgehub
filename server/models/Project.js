@@ -49,6 +49,27 @@ const memberRoleSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const openPositionSchema = new mongoose.Schema(
+  {
+    role: {
+      type: String,
+      enum: TEAM_ROLES,
+      required: true,
+    },
+    count: {
+      type: Number,
+      default: 1,
+      min: 1,
+      max: 20,
+      validate: {
+        validator: Number.isInteger,
+        message: "position count must be an integer",
+      },
+    },
+  },
+  { _id: false }
+);
+
 const projectSchema = new mongoose.Schema(
   {
     name: {
@@ -58,12 +79,67 @@ const projectSchema = new mongoose.Schema(
       minlength: 3,
       maxlength: 80,
     },
+    // Optional sparse unique slug so legacy projects without slugs keep working.
+    slug: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      lowercase: true,
+    },
+    shortDescription: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: "",
+    },
     description: {
       type: String,
       required: true,
       trim: true,
       minlength: 20,
       maxlength: 2000,
+    },
+    goals: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+    expectedOutcomes: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+    openPositions: {
+      type: [openPositionSchema],
+      default: [],
+    },
+    // Legacy documents lacking these fields are treated as published & public
+    // via query filters ({ isPublished: { $ne: false }, visibility: { $ne: "private" } }).
+    visibility: {
+      type: String,
+      enum: ["public", "private"],
+      default: "public",
+    },
+    isPublished: {
+      type: Boolean,
+      default: true,
+    },
+    bookmarkCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    viewCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastActivityAt: {
+      type: Date,
+      default: Date.now,
     },
     category: {
       type: String,
@@ -143,10 +219,19 @@ projectSchema.virtual("memberCount").get(function () {
   return Array.isArray(this.members) ? this.members.length : 0;
 });
 
-// Text index powers safe keyword search on name and description.
+projectSchema.virtual("availablePositions").get(function () {
+  const count = Array.isArray(this.members) ? this.members.length : 0;
+  return Math.max(0, (this.maxTeamSize || 0) - count);
+});
+
+// Keep existing text index definition unchanged to avoid IndexOptionsConflict
+// on existing Atlas collections. Partial keyword search uses escaped regex.
 projectSchema.index({ name: "text", description: "text" });
 // Compound index also serves status-only queries via its left prefix.
+projectSchema.index({ isPublished: 1, visibility: 1, status: 1, createdAt: -1 });
 projectSchema.index({ status: 1, createdAt: -1 });
+projectSchema.index({ bookmarkCount: -1, createdAt: -1 });
+projectSchema.index({ lastActivityAt: -1 });
 projectSchema.index({ category: 1 });
 projectSchema.index({ difficulty: 1 });
 projectSchema.index({ owner: 1 });

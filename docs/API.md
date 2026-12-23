@@ -37,19 +37,26 @@ All endpoints return JSON errors shaped as `{ "message": "..." }`. Authenticated
 | PATCH | `/api/users/me/email` | User | Verify current password, update email, reset `emailVerified`, send verification link |
 | PATCH | `/api/users/me/username` | User | Set, change, or clear unique handle |
 | POST | `/api/users/me/logout-all` | User | Increment `tokenVersion` & disconnect active sockets |
+| GET | `/api/users` | User | Discover active, discoverable developers (search, skills, interests, level, availability, privacy-safe `location`, opt-in `collabPreferences`) |
 | GET | `/api/users/u/:username` | User | Public developer profile by username (privacy-filtered + `completedShowcases`) |
 | GET | `/api/users/:id` | User | Public developer profile by ID (privacy-filtered + `completedShowcases`) |
 
 ## Projects, Teams, Tasks, Chat & Showcase Owner (`/api/projects`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/projects/mine` | User | Projects where user is owner or member |
-| GET | `/api/projects/recommended` | User | Best-matching open projects |
-| GET | `/api/projects` | User | Search, filter, sort (`match` supported), paginate |
-| POST | `/api/projects` | User | Create project (`owner` & `members` from JWT) |
-| GET | `/api/projects/:id` | User | Full project detail + compatibility breakdown |
+| GET | `/api/projects/mine` | User | Projects where user is owner or member (includes drafts & private owned/joined projects) |
+| GET | `/api/projects/recommended` | User | Best-matching public recruiting projects with open slots (Phase 3 40/25/15/10/10 + `reasons[]`) |
+| GET | `/api/projects/trending` | User | Time-decayed trending public/published projects (views, bookmarks, requests, members) |
+| GET | `/api/projects/bookmarks/mine` | User | Paginated saved projects (skips deleted or inaccessible projects) |
+| GET | `/api/projects` | User | Public/published discovery: partial search, filters, sort (`newest`, `trending`, `match`, `popular`, `oldest`), paginate |
+| POST | `/api/projects` | User | Create project (`owner`, `members`, `slug` server-controlled; supports drafts & `visibility`) |
+| GET | `/api/projects/:id` | User | Project detail (404 for private/draft non-members), deduplicated daily view tracking, `compatibility` (50/20/15/15) & `match` (40/25/15/10/10) |
 | PATCH | `/api/projects/:id` | Owner | Update project (atomic `maxTeamSize` guard) |
-| DELETE | `/api/projects/:id` | Owner | Delete project & shared cascade cleanup |
+| DELETE | `/api/projects/:id` | Owner | Delete project & shared cascade cleanup (incl. bookmarks & views) |
+| PUT / DELETE | `/api/projects/:id/bookmark` | User | Idempotent project bookmark / unbookmark (accurate `bookmarkCount`) |
+| POST | `/api/projects/:id/publish` | Owner | Publish a draft project |
+| POST | `/api/projects/:id/unpublish` | Owner | Move project back to draft |
+| GET | `/api/projects/:id/recommended-developers` | Member | Recommend eligible non-member developers filling team skill gaps |
 | POST | `/api/projects/:id/requests` | User | Submit join request |
 | GET | `/api/projects/:id/requests` | Owner | Paginated join requests |
 | GET | `/api/projects/:id/team` | Member | Team roster & roles |

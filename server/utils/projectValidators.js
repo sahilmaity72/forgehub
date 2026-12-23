@@ -10,6 +10,47 @@ export const CATEGORIES = [
 ];
 export const DIFFICULTIES = ["beginner", "intermediate", "advanced"];
 export const STATUSES = ["recruiting", "in-progress", "completed"];
+export const VISIBILITIES = ["public", "private"];
+export const POSITION_ROLES = [
+  "frontend",
+  "backend",
+  "fullstack",
+  "ui-ux",
+  "ml",
+  "devops",
+  "mobile",
+  "qa",
+  "other",
+];
+
+function validateOpenPositions(raw) {
+  if (!Array.isArray(raw)) {
+    return { error: "openPositions must be an array" };
+  }
+  if (raw.length > 10) {
+    return { error: "openPositions can contain at most 10 entries" };
+  }
+  const seen = new Set();
+  const cleaned = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return { error: "Each open position must be an object" };
+    }
+    const role = typeof item.role === "string" ? item.role.trim().toLowerCase() : "";
+    if (!POSITION_ROLES.includes(role)) {
+      return { error: `Invalid open position role: ${role || "(empty)"}` };
+    }
+    const count = item.count === undefined ? 1 : Number(item.count);
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      return { error: "Open position count must be an integer between 1 and 20" };
+    }
+    if (!seen.has(role)) {
+      seen.add(role);
+      cleaned.push({ role, count });
+    }
+  }
+  return { value: cleaned };
+}
 
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
@@ -161,6 +202,47 @@ export function validateProjectInput(body, { isPartial = false } = {}) {
       return { error: "liveLink must be a valid http(s) URL" };
     }
     data.liveLink = val;
+  }
+
+  if (hasOwn(body, "shortDescription")) {
+    if (typeof body.shortDescription !== "string" || body.shortDescription.trim().length > 160) {
+      return { error: "shortDescription must be at most 160 characters" };
+    }
+    data.shortDescription = body.shortDescription.trim();
+  }
+
+  if (hasOwn(body, "goals")) {
+    if (typeof body.goals !== "string" || body.goals.trim().length > 1000) {
+      return { error: "goals must be at most 1000 characters" };
+    }
+    data.goals = body.goals.trim();
+  }
+
+  if (hasOwn(body, "expectedOutcomes")) {
+    if (typeof body.expectedOutcomes !== "string" || body.expectedOutcomes.trim().length > 1000) {
+      return { error: "expectedOutcomes must be at most 1000 characters" };
+    }
+    data.expectedOutcomes = body.expectedOutcomes.trim();
+  }
+
+  if (hasOwn(body, "openPositions")) {
+    const res = validateOpenPositions(body.openPositions);
+    if (res.error) return res;
+    data.openPositions = res.value;
+  }
+
+  if (hasOwn(body, "visibility")) {
+    if (!VISIBILITIES.includes(body.visibility)) {
+      return { error: "visibility must be public or private" };
+    }
+    data.visibility = body.visibility;
+  }
+
+  if (hasOwn(body, "isPublished")) {
+    if (typeof body.isPublished !== "boolean") {
+      return { error: "isPublished must be a boolean" };
+    }
+    data.isPublished = body.isPublished;
   }
 
   return { data };

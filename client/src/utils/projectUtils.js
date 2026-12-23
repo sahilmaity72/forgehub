@@ -23,11 +23,24 @@ export const PROJECT_STATUSES = [
   { value: "completed", label: "Completed" },
 ];
 
+export const OPEN_POSITION_ROLES = [
+  { value: "frontend", label: "Frontend" },
+  { value: "backend", label: "Backend" },
+  { value: "fullstack", label: "Fullstack" },
+  { value: "ui-ux", label: "UI / UX" },
+  { value: "ml", label: "ML / AI" },
+  { value: "devops", label: "DevOps" },
+  { value: "mobile", label: "Mobile" },
+  { value: "qa", label: "QA" },
+  { value: "other", label: "Other" },
+];
+
 export const PROJECT_SORTS = [
   { value: "newest", label: "Newest" },
+  { value: "trending", label: "Trending" },
   { value: "match", label: "Best match" },
-  { value: "oldest", label: "Oldest" },
   { value: "popular", label: "Most members" },
+  { value: "oldest", label: "Oldest" },
 ];
 
 export function formatCategory(value) {

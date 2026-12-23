@@ -255,17 +255,40 @@ function EditProfile() {
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-5 py-12 space-y-8">
-      <header className="space-y-2">
-        <p className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
-          Profile settings
-        </p>
-        <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-velvet-ink">
-          Edit your{" "}
-          <span className="font-serif italic font-normal text-velvet-lavender">
-            profile
-          </span>
-        </h1>
+    <main className="max-w-4xl mx-auto px-5 py-10 space-y-8">
+      <header className="space-y-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+            Profile settings
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-velvet-ink">
+            Edit your{" "}
+            <span className="font-serif italic font-normal text-velvet-lavender">
+              profile
+            </span>
+          </h1>
+        </div>
+        <nav aria-label="Profile sections" className="flex flex-wrap gap-2 text-xs font-mono">
+          {[
+            ["#avatar", "Avatar"],
+            ["#github-link", "GitHub"],
+            ["#basic", "Basics"],
+            ["#projects", "Projects"],
+            ["#banner", "Banner"],
+            ["#socials", "Links & LeetCode"],
+            ["#skills", "Skills"],
+            ["#collaboration", "Collaboration"],
+            ["#privacy", "Privacy"],
+          ].map(([href, label]) => (
+            <a
+              key={href}
+              href={href}
+              className="rounded-full border border-velvet-line/16 bg-velvet-card/70 hover:border-velvet-lavender/40 hover:text-velvet-lavender px-3 py-1 text-velvet-muted transition-colors"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
       </header>
 
       {serverError && (
@@ -286,7 +309,7 @@ function EditProfile() {
         <AvatarUpload user={user} onUpdated={(updated) => updateUser(updated)} />
       </section>
 
-      <section className={sectionClass}>
+      <section id="github-link" className={sectionClass}>
         <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
           Link GitHub account
         </h2>
@@ -407,42 +430,6 @@ function EditProfile() {
                 <option value="unavailable">Unavailable</option>
               </select>
             </div>
-          </div>
-        </section>
-
-        <section className={sectionClass}>
-          <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
-            GitHub
-          </h2>
-          <div className="space-y-1.5">
-            <label htmlFor="profile-github" className="block text-sm font-medium text-velvet-body">
-              GitHub username
-            </label>
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-sm text-velvet-faint"
-              >
-                @
-              </span>
-              <input
-                id="profile-github"
-                type="text"
-                value={form.githubUsername}
-                onChange={(e) => setField("githubUsername", e.target.value)}
-                placeholder="octocat"
-                aria-invalid={Boolean(errors.githubUsername)}
-                className={`${inputClass} pl-8 font-mono`}
-              />
-            </div>
-            {errors.githubUsername && (
-              <p aria-live="polite" className="text-xs text-velvet-rose">
-                {errors.githubUsername}
-              </p>
-            )}
-            <p className="text-[11px] text-velvet-faint">
-              Changing this username manually clears the &ldquo;Linked on ForgeHub&rdquo; badge until you check and link it again.
-            </p>
           </div>
         </section>
 

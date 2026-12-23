@@ -1,6 +1,7 @@
 function PrivacyToggles({ value = {}, onChange }) {
   const items = [
-    { key: "showLocation", label: "Show location", desc: "Display your city/country on public profiles." },
+    { key: "isDiscoverable", label: "Appear in developer discovery", desc: "Let other developers find your profile and recommend you for projects." },
+    { key: "showLocation", label: "Show location", desc: "Display your city/country on public profiles and location filters." },
     { key: "showSocials", label: "Show portfolio, LinkedIn & LeetCode", desc: "Make external profile links visible to signed-in developers." },
     { key: "showGithub", label: "Show GitHub section & pinned repos", desc: "Display GitHub username, stats, and pinned repositories." },
     { key: "showProjects", label: "Show previous & completed projects", desc: "Display your project history and published ForgeHub showcases." },

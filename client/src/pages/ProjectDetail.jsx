@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -8,6 +8,7 @@ import {
   GitBranch,
   Inbox,
   Loader2,
+  MoreHorizontal,
   Pencil,
   ShieldAlert,
   Trash2,
@@ -15,7 +16,12 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
-import { deleteProject, getProject } from "../services/projectService";
+import {
+  deleteProject,
+  getProject,
+  publishProject,
+  unpublishProject,
+} from "../services/projectService";
 import { listProjectRequests } from "../services/requestService";
 import {
   disconnectProjectRepo,
@@ -25,9 +31,11 @@ import { extractGithubError } from "../utils/githubUtils";
 import { getInitials, isValidHttpUrl } from "../utils/profileUtils";
 import { formatCategory } from "../utils/projectUtils";
 import StatusPill from "../components/projects/StatusPill";
+import ProjectBookmarkButton from "../components/projects/ProjectBookmarkButton";
 import SkillBadgeList from "../components/profile/SkillBadgeList";
 import ConfirmDialog from "../components/projects/ConfirmDialog";
 import MatchBreakdown from "../components/matching/MatchBreakdown";
+import RecommendedDevelopers from "../components/matching/RecommendedDevelopers";
 import JoinButton from "../components/collaboration/JoinButton";
 import RoleBadge from "../components/collaboration/RoleBadge";
 import ProjectRepoCard from "../components/github/ProjectRepoCard";
@@ -53,6 +61,46 @@ function ProjectDetail() {
   const [ghReloadKey, setGhReloadKey] = useState(0);
   const [connectOpen, setConnectOpen] = useState(false);
   const [disconnectingRepo, setDisconnectingRepo] = useState(false);
+  const [togglingPublish, setTogglingPublish] = useState(false);
+  const [ownerMenuOpen, setOwnerMenuOpen] = useState(false);
+  const ownerMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!ownerMenuOpen) return undefined;
+    function handleClick(event) {
+      if (ownerMenuRef.current && !ownerMenuRef.current.contains(event.target)) {
+        setOwnerMenuOpen(false);
+      }
+    }
+    function handleKey(event) {
+      if (event.key === "Escape") setOwnerMenuOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [ownerMenuOpen]);
+
+  async function handleTogglePublish() {
+    if (!project) return;
+    setTogglingPublish(true);
+    try {
+      const updated =
+        project.isPublished === false
+          ? await publishProject(id)
+          : await unpublishProject(id);
+      setProject((prev) => ({ ...prev, isPublished: updated.isPublished }));
+      toast.success(
+        updated.isPublished ? "Project published" : "Project moved to drafts"
+      );
+    } catch (err) {
+      toast.error(err.normalized?.message || "Could not update publish status.");
+    } finally {
+      setTogglingPublish(false);
+    }
+  }
 
   useEffect(() => {
     let isActive = true;
@@ -220,6 +268,7 @@ function ProjectDetail() {
       project.owner?._id &&
       String(user._id) === String(project.owner._id)
   );
+  const isMember = Boolean(project.viewer?.isMember || isOwner);
   const memberCount = project.memberCount ?? project.members?.length ?? 0;
   const safeRepo =
     project.githubRepo && isValidHttpUrl(project.githubRepo)
@@ -231,7 +280,7 @@ function ProjectDetail() {
       : null;
 
   return (
-    <main className="max-w-5xl mx-auto px-5 py-12 space-y-8">
+    <main className="max-w-6xl mx-auto px-5 py-10 space-y-8">
       <Link
         to="/projects"
         className="inline-flex items-center gap-1.5 text-xs text-velvet-muted hover:text-velvet-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender"
@@ -244,6 +293,16 @@ function ProjectDetail() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <StatusPill status={project.status} />
+            {project.isPublished === false && (
+              <span className="rounded-md border border-velvet-rose/30 bg-velvet-rose/10 px-2.5 py-0.5 font-mono text-[11px] text-velvet-rose">
+                Draft
+              </span>
+            )}
+            {project.visibility === "private" && (
+              <span className="rounded-md border border-velvet-line/20 bg-velvet-surface px-2.5 py-0.5 font-mono text-[11px] text-velvet-subtle">
+                Private
+              </span>
+            )}
             <span className="rounded-md border border-velvet-line/16 bg-velvet-surface px-2.5 py-0.5 font-mono text-[11px] text-velvet-subtle">
               {formatCategory(project.category)}
             </span>
@@ -268,25 +327,64 @@ function ProjectDetail() {
               </Link>
               <Link
                 to={`/projects/${project._id}/workspace`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-lavender/30 bg-velvet-lavender/10 hover:bg-velvet-lavender/20 px-4 py-1.5 text-xs font-medium text-velvet-lavender transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-1.5 text-xs font-semibold text-velvet-lavender-ink transition-colors"
               >
                 Workspace
               </Link>
-              <Link
-                to={`/projects/${project._id}/edit`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/25 bg-velvet-elevated hover:bg-velvet-bg px-4 py-1.5 text-xs font-medium text-velvet-ink transition-colors"
-              >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Edit</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-rose/35 bg-velvet-rose/10 hover:bg-velvet-rose/20 px-4 py-1.5 text-xs font-medium text-velvet-rose transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Delete</span>
-              </button>
+
+              <div className="relative" ref={ownerMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setOwnerMenuOpen((open) => !open)}
+                  aria-label="More project actions"
+                  aria-expanded={ownerMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center justify-center rounded-full border border-velvet-line/25 bg-velvet-elevated hover:bg-velvet-bg p-2 text-velvet-body hover:text-velvet-ink transition-colors"
+                >
+                  <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                </button>
+                {ownerMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-44 rounded-2xl border border-velvet-line/16 bg-velvet-card/95 backdrop-blur-xl p-1.5 shadow-2xl shadow-black/50 z-20"
+                  >
+                    <Link
+                      role="menuitem"
+                      to={`/projects/${project._id}/edit`}
+                      onClick={() => setOwnerMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                      <span>Edit project</span>
+                    </Link>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      disabled={togglingPublish}
+                      onClick={() => {
+                        setOwnerMenuOpen(false);
+                        handleTogglePublish();
+                      }}
+                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink disabled:opacity-50 transition-colors"
+                    >
+                      <span>{project.isPublished === false ? "Publish project" : "Move to draft"}</span>
+                    </button>
+                    <div className="my-1 h-px bg-velvet-line/12" />
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={() => {
+                        setOwnerMenuOpen(false);
+                        setConfirmOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-velvet-rose hover:bg-velvet-rose/10 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Delete project</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -301,6 +399,19 @@ function ProjectDetail() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
+          <ProjectBookmarkButton
+            projectId={project._id}
+            bookmarked={Boolean(project.isBookmarked)}
+            bookmarkCount={project.bookmarkCount || 0}
+            showCount
+            onChange={(next) =>
+              setProject((prev) => ({
+                ...prev,
+                isBookmarked: next.bookmarked,
+                bookmarkCount: next.bookmarkCount,
+              }))
+            }
+          />
           {!isOwner && (
             <>
               <JoinButton
@@ -352,7 +463,42 @@ function ProjectDetail() {
         </div>
       </header>
 
-      <MatchBreakdown compatibility={project.compatibility} />
+      <MatchBreakdown compatibility={project.compatibility} match={project.match} />
+
+      {(project.goals || project.expectedOutcomes || project.openPositions?.length > 0) && (
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {project.goals && (
+            <div className="rounded-2xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-2">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">Goals</h2>
+              <p className="text-sm leading-relaxed text-velvet-body whitespace-pre-line">{project.goals}</p>
+            </div>
+          )}
+          {project.expectedOutcomes && (
+            <div className="rounded-2xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-2">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">Expected outcomes</h2>
+              <p className="text-sm leading-relaxed text-velvet-body whitespace-pre-line">{project.expectedOutcomes}</p>
+            </div>
+          )}
+          {project.openPositions?.length > 0 && (
+            <div className="rounded-2xl border border-velvet-line/14 bg-velvet-card/65 p-5 space-y-2 md:col-span-2">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">Open positions</h2>
+              <div className="flex flex-wrap gap-2">
+                {project.openPositions.map((pos) => (
+                  <span
+                    key={pos.role}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-velvet-lavender/30 bg-velvet-lavender/10 px-3 py-1 font-mono text-xs text-velvet-lavender capitalize"
+                  >
+                    <span>{pos.role}</span>
+                    {pos.count > 1 && <span className="text-velvet-subtle">×{pos.count}</span>}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {isMember && <RecommendedDevelopers projectId={project._id} />}
 
       <section aria-labelledby="repository-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

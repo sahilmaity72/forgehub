@@ -173,7 +173,7 @@ function Projects() {
   );
 
   return (
-    <main className="max-w-6xl mx-auto px-5 py-12 space-y-8">
+    <main className="max-w-7xl mx-auto px-5 py-10 space-y-8">
       <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="space-y-1.5">
           <p className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">

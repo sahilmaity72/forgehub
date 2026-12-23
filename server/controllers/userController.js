@@ -13,7 +13,7 @@ import { toPublicCard } from "../utils/showcaseMappers.js";
 import { serializeMe } from "./authController.js";
 
 const PUBLIC_PROFILE_FIELDS =
-  "name username avatar banner headline location currentRole bio portfolioUrl linkedinUrl leetcodeUsername skills skillDetails interests experienceLevel availability preferredRoles preferredCategories preferredTeamSize remotePreference weeklyHours githubUsername githubLinkedAt pinnedRepos privacy previousProjects createdAt";
+  "name username avatar banner headline location currentRole bio portfolioUrl linkedinUrl leetcodeUsername skills skillDetails interests experienceLevel availability preferredRoles preferredCategories preferredTeamSize remotePreference weeklyHours collabPreferences githubUsername githubLinkedAt pinnedRepos privacy previousProjects createdAt";
 
 function shapePublicProfile(userDoc, showcases = []) {
   const privacy = {
@@ -46,6 +46,13 @@ function shapePublicProfile(userDoc, showcases = []) {
     preferredTeamSize: userDoc.preferredTeamSize ?? null,
     remotePreference: userDoc.remotePreference || "",
     weeklyHours: userDoc.weeklyHours ?? null,
+    collabPreferences: {
+      openToCollab: Boolean(userDoc.collabPreferences?.openToCollab),
+      lookingForTeammates: Boolean(userDoc.collabPreferences?.lookingForTeammates),
+      shortTerm: Boolean(userDoc.collabPreferences?.shortTerm),
+      longTerm: Boolean(userDoc.collabPreferences?.longTerm),
+      openSource: Boolean(userDoc.collabPreferences?.openSource),
+    },
     githubUsername: privacy.showGithub ? userDoc.githubUsername || "" : "",
     githubLinkedAt: privacy.showGithub ? userDoc.githubLinkedAt || null : null,
     pinnedRepos: privacy.showGithub ? userDoc.pinnedRepos || [] : [],

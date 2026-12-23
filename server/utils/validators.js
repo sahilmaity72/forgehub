@@ -285,13 +285,44 @@ export function validateProfileUpdate(body) {
     if (!body.privacy || typeof body.privacy !== "object" || Array.isArray(body.privacy)) {
       return { error: "privacy must be an object" };
     }
-    const allowedPrivacy = ["showLocation", "showSocials", "showProjects", "showGithub"];
+    const allowedPrivacy = [
+      "showLocation",
+      "showSocials",
+      "showProjects",
+      "showGithub",
+      "isDiscoverable",
+    ];
     for (const key of allowedPrivacy) {
       if (hasOwn(body.privacy, key)) {
         if (typeof body.privacy[key] !== "boolean") {
           return { error: `privacy.${key} must be a boolean` };
         }
         updates[`privacy.${key}`] = body.privacy[key];
+      }
+    }
+  }
+
+  if (hasOwn(body, "collabPreferences")) {
+    if (
+      !body.collabPreferences ||
+      typeof body.collabPreferences !== "object" ||
+      Array.isArray(body.collabPreferences)
+    ) {
+      return { error: "collabPreferences must be an object" };
+    }
+    const allowedCollab = [
+      "openToCollab",
+      "lookingForTeammates",
+      "shortTerm",
+      "longTerm",
+      "openSource",
+    ];
+    for (const key of allowedCollab) {
+      if (hasOwn(body.collabPreferences, key)) {
+        if (typeof body.collabPreferences[key] !== "boolean") {
+          return { error: `collabPreferences.${key} must be a boolean` };
+        }
+        updates[`collabPreferences.${key}`] = body.collabPreferences[key];
       }
     }
   }

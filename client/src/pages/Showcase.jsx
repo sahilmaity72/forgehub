@@ -195,7 +195,7 @@ function Showcase() {
   );
 
   return (
-    <main className="max-w-6xl mx-auto px-5 py-12 space-y-8">
+    <main className="max-w-7xl mx-auto px-5 py-10 space-y-8">
       <header className="space-y-3 max-w-2xl">
         <p className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.18em] text-velvet-subtle">
           <Sparkles className="w-3.5 h-3.5 text-velvet-rose" aria-hidden="true" />

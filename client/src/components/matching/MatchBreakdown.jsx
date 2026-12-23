@@ -57,14 +57,16 @@ function ChipRow({ label, items = [], tone = "lavender" }) {
   );
 }
 
-function MatchBreakdown({ compatibility }) {
+function MatchBreakdown({ compatibility, match }) {
   // Server calculates all scores and breakdowns; client only renders them.
-  if (!compatibility || !compatibility.breakdown) return null;
+  const active = match?.breakdown ? match : compatibility;
+  if (!active || !active.breakdown) return null;
 
-  const { score, breakdown } = compatibility;
-  const { skills, interests, experience, availability } = breakdown;
-  const missingSkills = skills?.missing || [];
+  const { score, breakdown } = active;
+  const { skills, technologies, interests, experience, availability, collaboration } = breakdown;
+  const missingSkills = active.missingSkills || skills?.missing || [];
   const tipSkill = missingSkills[0];
+  const reasons = Array.isArray(active.reasons) ? active.reasons : [];
 
   return (
     <section
@@ -74,7 +76,7 @@ function MatchBreakdown({ compatibility }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-widest text-velvet-subtle">
-            Match breakdown
+            Rule-based match breakdown
           </p>
           <h2
             id="match-breakdown-heading"
@@ -86,18 +88,40 @@ function MatchBreakdown({ compatibility }) {
         <CompatibilityBadge score={score} />
       </div>
 
+      {reasons.length > 0 && (
+        <ul className="rounded-2xl border border-velvet-line/12 bg-velvet-surface/65 p-4 space-y-1.5 text-xs text-velvet-body">
+          {reasons.map((reason) => (
+            <li key={reason} className="flex items-start gap-2">
+              <span aria-hidden="true" className="text-velvet-lavender">•</span>
+              <span>{reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
         <FactorRow label="Skills" factor={skills}>
           <ChipRow label="You have" items={skills?.matched} tone="lavender" />
           <ChipRow label="Missing" items={missingSkills} tone="rose" />
         </FactorRow>
 
-        <FactorRow label="Interests" factor={interests}>
+        {technologies && (
+          <FactorRow label="Technologies" factor={technologies}>
+            <ChipRow label="Matched" items={technologies?.matched} tone="lavender" />
+            <ChipRow label="Missing" items={technologies?.missing} tone="rose" />
+          </FactorRow>
+        )}
+
+        <FactorRow label="Interests & category" factor={interests}>
           <ChipRow label="Matched" items={interests?.matched} tone="lavender" />
         </FactorRow>
 
         <FactorRow label="Experience" factor={experience} />
-        <FactorRow label="Availability" factor={availability} />
+        {collaboration ? (
+          <FactorRow label="Collaboration fit" factor={collaboration} />
+        ) : (
+          <FactorRow label="Availability" factor={availability} />
+        )}
       </div>
 
       {tipSkill && (

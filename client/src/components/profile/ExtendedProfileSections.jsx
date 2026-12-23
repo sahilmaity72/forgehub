@@ -34,6 +34,14 @@ function ExtendedProfileSections() {
       showSocials: user?.privacy?.showSocials ?? true,
       showProjects: user?.privacy?.showProjects ?? true,
       showGithub: user?.privacy?.showGithub ?? true,
+      isDiscoverable: user?.privacy?.isDiscoverable ?? true,
+    },
+    collabPreferences: {
+      openToCollab: Boolean(user?.collabPreferences?.openToCollab),
+      lookingForTeammates: Boolean(user?.collabPreferences?.lookingForTeammates),
+      shortTerm: Boolean(user?.collabPreferences?.shortTerm),
+      longTerm: Boolean(user?.collabPreferences?.longTerm),
+      openSource: Boolean(user?.collabPreferences?.openSource),
     },
   });
 
@@ -76,6 +84,7 @@ function ExtendedProfileSections() {
         remotePreference: form.remotePreference,
         weeklyHours: form.weeklyHours === "" ? null : Number(form.weeklyHours),
         privacy: form.privacy,
+        collabPreferences: form.collabPreferences,
       };
       const updated = await updateMyProfile(payload);
       updateUser(updated);
@@ -160,6 +169,39 @@ function ExtendedProfileSections() {
               </button>
             );
           })}
+        </div>
+
+        <div className="pt-3 border-t border-velvet-line/10 space-y-2">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-velvet-subtle">
+            Opt-in availability signals
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-velvet-body">
+            {[
+              { key: "openToCollab", label: "Open to collaboration" },
+              { key: "lookingForTeammates", label: "Looking for teammates" },
+              { key: "shortTerm", label: "Available for short-term projects" },
+              { key: "longTerm", label: "Available for long-term projects" },
+              { key: "openSource", label: "Interested in open-source projects" },
+            ].map((item) => (
+              <label key={item.key} className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.collabPreferences?.[item.key])}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      collabPreferences: {
+                        ...f.collabPreferences,
+                        [item.key]: e.target.checked,
+                      },
+                    }))
+                  }
+                  className="w-4 h-4 rounded border-velvet-line/30 bg-velvet-bg accent-velvet-lavender"
+                />
+                <span>{item.label}</span>
+              </label>
+            ))}
+          </div>
         </div>
       </section>
 

@@ -22,6 +22,20 @@ const privacySchema = new mongoose.Schema(
     showSocials: { type: Boolean, default: true },
     showProjects: { type: Boolean, default: true },
     showGithub: { type: Boolean, default: true },
+    isDiscoverable: { type: Boolean, default: true },
+  },
+  { _id: false }
+);
+
+// Explicit opt-in collaboration preferences: default false so ForgeHub never
+// assumes a developer is open to collaboration just because an account exists.
+const collabPreferencesSchema = new mongoose.Schema(
+  {
+    openToCollab: { type: Boolean, default: false },
+    lookingForTeammates: { type: Boolean, default: false },
+    shortTerm: { type: Boolean, default: false },
+    longTerm: { type: Boolean, default: false },
+    openSource: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -258,6 +272,11 @@ const userSchema = new mongoose.Schema(
       default: () => ({}),
     },
 
+    collabPreferences: {
+      type: collabPreferencesSchema,
+      default: () => ({}),
+    },
+
     interests: {
       type: [{ type: String, trim: true, lowercase: true }],
       default: [],
@@ -306,6 +325,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ role: 1, status: 1 });
+userSchema.index({ status: 1, "privacy.isDiscoverable": 1, experienceLevel: 1 });
 userSchema.index({ createdAt: -1 });
 userSchema.index({ lastActiveAt: -1 });
 

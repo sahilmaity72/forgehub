@@ -16,6 +16,7 @@ import {
   updateNotificationPreferences,
   uploadAvatar,
 } from "../controllers/userController.js";
+import { listDevelopers } from "../controllers/developerController.js";
 import {
   changePassword,
   deleteMyAccount,
@@ -27,6 +28,9 @@ import {
 } from "../controllers/accountController.js";
 
 const router = express.Router();
+
+// Developer discovery (privacy-safe, excludes self and non-discoverable accounts).
+router.get("/", protect, listDevelopers);
 
 // Declare all static /me and /u/:username routes BEFORE /:id.
 router.get("/me", protect, getMyProfile);

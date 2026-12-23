@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import {
+  OPEN_POSITION_ROLES,
   PROJECT_CATEGORIES,
   PROJECT_DIFFICULTIES,
   PROJECT_STATUSES,
@@ -67,11 +68,17 @@ function ProjectForm({
 
     onSubmit({
       name: form.name.trim(),
+      shortDescription: (form.shortDescription || "").trim(),
       description: form.description.trim(),
+      goals: (form.goals || "").trim(),
+      expectedOutcomes: (form.expectedOutcomes || "").trim(),
       category: form.category,
       difficulty: form.difficulty,
       status: form.status,
+      visibility: form.visibility || "public",
+      isPublished: form.isPublished ?? true,
       maxTeamSize: Number(form.maxTeamSize),
+      openPositions: Array.isArray(form.openPositions) ? form.openPositions : [],
       requiredSkills: form.requiredSkills,
       technologies: form.technologies,
       githubRepo: form.githubRepo.trim(),
@@ -115,6 +122,26 @@ function ProjectForm({
               {errors.name}
             </p>
           )}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="proj-short-desc" className="block text-sm font-medium text-velvet-body">
+              Short summary <span className="text-velvet-faint font-normal">(optional)</span>
+            </label>
+            <span className="font-mono text-xs text-velvet-subtle">
+              {(form.shortDescription || "").length} / 160
+            </span>
+          </div>
+          <input
+            id="proj-short-desc"
+            type="text"
+            maxLength={160}
+            value={form.shortDescription || ""}
+            onChange={(e) => setField("shortDescription", e.target.value)}
+            placeholder="One-line summary shown on project cards"
+            className={inputClass}
+          />
         </div>
 
         <div className="space-y-1.5">
@@ -177,6 +204,36 @@ function ProjectForm({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-1.5">
+            <label htmlFor="proj-goals" className="block text-sm font-medium text-velvet-body">
+              Project goals <span className="text-velvet-faint font-normal">(optional)</span>
+            </label>
+            <textarea
+              id="proj-goals"
+              rows={3}
+              maxLength={1000}
+              value={form.goals || ""}
+              onChange={(e) => setField("goals", e.target.value)}
+              placeholder="What problem does this solve?"
+              className={`${inputClass} resize-y`}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="proj-outcomes" className="block text-sm font-medium text-velvet-body">
+              Expected outcomes <span className="text-velvet-faint font-normal">(optional)</span>
+            </label>
+            <textarea
+              id="proj-outcomes"
+              rows={3}
+              maxLength={1000}
+              value={form.expectedOutcomes || ""}
+              onChange={(e) => setField("expectedOutcomes", e.target.value)}
+              placeholder="Demo app, published package, hackathon submission..."
+              className={`${inputClass} resize-y`}
+            />
           </div>
         </div>
       </section>
@@ -243,6 +300,65 @@ function ProjectForm({
                 </option>
               ))}
             </select>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="proj-visibility" className="block text-sm font-medium text-velvet-body">
+              Visibility
+            </label>
+            <select
+              id="proj-visibility"
+              value={form.visibility || "public"}
+              onChange={(e) => setField("visibility", e.target.value)}
+              className={inputClass}
+            >
+              <option value="public">Public (discoverable when published)</option>
+              <option value="private">Private (owner &amp; members only)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5 flex items-end">
+            <label className="inline-flex items-center gap-2.5 text-sm text-velvet-body cursor-pointer select-none pb-2.5">
+              <input
+                type="checkbox"
+                checked={form.isPublished ?? true}
+                onChange={(e) => setField("isPublished", e.target.checked)}
+                className="w-4 h-4 rounded border-velvet-line/30 bg-velvet-bg accent-velvet-lavender"
+              />
+              <span>Publish immediately (uncheck to save as draft)</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-velvet-line/10">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-velvet-subtle">
+            Open team positions (optional)
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {OPEN_POSITION_ROLES.map((pos) => {
+              const existing = (form.openPositions || []).find((p) => p.role === pos.value);
+              const active = Boolean(existing);
+              return (
+                <button
+                  key={pos.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    const current = form.openPositions || [];
+                    const next = active
+                      ? current.filter((p) => p.role !== pos.value)
+                      : [...current, { role: pos.value, count: 1 }];
+                    setField("openPositions", next);
+                  }}
+                  className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+                    active
+                      ? "border-velvet-lavender/45 bg-velvet-lavender/15 text-velvet-lavender"
+                      : "border-velvet-line/16 bg-velvet-surface text-velvet-muted"
+                  }`}
+                >
+                  {pos.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>

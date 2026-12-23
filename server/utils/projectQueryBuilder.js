@@ -1,4 +1,6 @@
 import { CATEGORIES, DIFFICULTIES, STATUSES } from "./projectValidators.js";
+import { PUBLIC_PROJECT_FILTER } from "./matchingHelpers.js";
+import { escapeRegExp } from "./escapeRegExp.js";
 import { parsePagination } from "./pagination.js";
 
 function parseCsvTags(raw) {
@@ -26,14 +28,24 @@ function parsePositiveInt(raw, fallback) {
 
 // Safely builds a MongoDB filter from whitelisted query parameters only.
 // Raw objects (e.g. ?category[$ne]=web) are ignored because we require typeof === "string".
+// Public discovery ALWAYS enforces PUBLIC_PROJECT_FILTER so drafts and private
+// projects can never be exposed via query manipulation.
 export function buildProjectQuery(query = {}) {
-  const filter = {};
+  const filter = { ...PUBLIC_PROJECT_FILTER };
 
   if (typeof query.search === "string") {
-    const search = query.search.trim().slice(0, 100);
-    // Use MongoDB's text index instead of raw RegExp to prevent ReDoS/regex injection.
+    const search = query.search.trim().slice(0, 60);
+    // Escaped case-insensitive regex enables safe partial matches (e.g. "rea" -> "React")
+    // without ReDoS or regex injection risk.
     if (search) {
-      filter.$text = { $search: search };
+      const rx = new RegExp(escapeRegExp(search), "i");
+      filter.$or = [
+        { name: rx },
+        { shortDescription: rx },
+        { description: rx },
+        { requiredSkills: rx },
+        { technologies: rx },
+      ];
     }
   }
 
@@ -77,6 +89,7 @@ export function buildProjectQuery(query = {}) {
   const sort =
     query.sort === "oldest" ||
     query.sort === "popular" ||
+    query.sort === "trending" ||
     query.sort === "match"
       ? query.sort
       : "newest";

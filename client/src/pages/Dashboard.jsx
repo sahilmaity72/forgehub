@@ -3,13 +3,11 @@ import { Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
-  Calendar,
   CheckSquare,
+  Compass,
   FolderGit2,
   Inbox,
-  Mail,
   Plus,
-  ShieldCheck,
   Sparkles,
   User,
 } from "lucide-react";
@@ -23,17 +21,6 @@ import StatusPill from "../components/projects/StatusPill";
 import ProjectCard from "../components/projects/ProjectCard";
 import ProfileNudge from "../components/matching/ProfileNudge";
 import DueDateChip from "../components/tasks/DueDateChip";
-
-function formatJoinDate(dateString) {
-  if (!dateString) return "Unavailable";
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return "Unavailable";
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 function RecommendedSkeleton() {
   return (
@@ -165,87 +152,65 @@ function Dashboard() {
   const visibleRecommended = hasNoSkills ? [] : recommended;
   const showRecLoading = !hasNoSkills && recLoading;
 
-  const details = [
-    { label: "Email", value: user?.email || "Unavailable", icon: Mail },
-    {
-      label: "Role",
-      value: user?.role || "Unavailable",
-      icon: ShieldCheck,
-      capitalize: true,
-    },
-    {
-      label: "Member since",
-      value: formatJoinDate(user?.createdAt),
-      icon: Calendar,
-    },
-  ];
-
-  const recentProjects = projects.slice(0, 3);
+  const recentProjects = projects.slice(0, 4);
   const ownedProjectWithLink = projects.find((p) => p.myRole === "owner");
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
       <div
         aria-hidden="true"
-        className="velvet-mesh pointer-events-none absolute inset-0 opacity-60"
+        className="velvet-mesh pointer-events-none absolute inset-0 opacity-50"
       />
-      <div className="relative max-w-5xl mx-auto px-5 py-14 space-y-6">
-        <div className="bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 rounded-3xl p-7 sm:p-9 shadow-2xl shadow-black/40">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-velvet-lavender/12 border border-velvet-line/25 flex items-center justify-center shrink-0 overflow-hidden">
-                {user?.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt={`${user.name}'s avatar`}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-5 h-5 text-velvet-lavender" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-velvet-ink truncate">
-                  Welcome,{" "}
-                  <span className="font-serif italic font-normal text-velvet-lavender">
-                    {user?.name}
-                  </span>
-                </h1>
-                <p className="mt-1 text-sm text-velvet-muted">
-                  Your account details loaded from your authenticated session.
-                </p>
-              </div>
+      <div className="relative max-w-7xl mx-auto px-5 py-10 space-y-8">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-6 border-b border-velvet-line/12">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-velvet-lavender/12 border border-velvet-line/25 flex items-center justify-center shrink-0 overflow-hidden">
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={`${user.name}'s avatar`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-5 h-5 text-velvet-lavender" aria-hidden="true" />
+              )}
             </div>
+            <div className="min-w-0">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-velvet-subtle">
+                Workspace
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-velvet-ink truncate">
+                Welcome back,{" "}
+                <span className="font-serif italic font-normal text-velvet-lavender">
+                  {user?.name}
+                </span>
+              </h1>
+            </div>
+          </div>
 
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              to="/projects"
+              className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/20 bg-velvet-card/70 hover:bg-velvet-elevated px-4 py-2 text-xs font-medium text-velvet-body hover:text-velvet-ink transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+              <span>Explore</span>
+            </Link>
             <Link
               to="/profile"
-              className="rounded-full border border-velvet-line/20 bg-velvet-elevated hover:bg-velvet-bg px-4 py-2 text-xs font-medium text-velvet-body hover:text-velvet-ink transition-colors"
+              className="rounded-full border border-velvet-line/20 bg-velvet-card/70 hover:bg-velvet-elevated px-4 py-2 text-xs font-medium text-velvet-body hover:text-velvet-ink transition-colors"
             >
-              View profile
+              Profile
+            </Link>
+            <Link
+              to="/projects/new"
+              className="inline-flex items-center gap-1.5 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-4 py-2 text-xs font-semibold text-velvet-lavender-ink transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>New project</span>
             </Link>
           </div>
-
-          <div className="mt-8 grid gap-px sm:grid-cols-3 rounded-2xl overflow-hidden bg-velvet-line/12 border border-velvet-line/12">
-            {details.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.label} className="bg-velvet-surface/90 p-5">
-                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-velvet-subtle">
-                    <Icon className="w-3.5 h-3.5 text-velvet-lavender shrink-0" />
-                    <span>{item.label}</span>
-                  </div>
-                  <p
-                    className={`mt-2.5 text-sm font-medium text-velvet-ink break-all ${
-                      item.capitalize ? "capitalize" : ""
-                    }`}
-                  >
-                    {item.value}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        </header>
 
         {percent < 100 && (
           <section className="rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -381,9 +346,10 @@ function Dashboard() {
           )}
         </section>
 
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section
           aria-labelledby="my-tasks-heading"
-          className="rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 sm:p-7 space-y-4"
+          className="lg:col-span-5 rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 space-y-4"
         >
           <div className="flex items-center gap-2.5">
             <CheckSquare
@@ -443,7 +409,7 @@ function Dashboard() {
           )}
         </section>
 
-        <section className="rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 sm:p-7 space-y-5">
+        <section className="lg:col-span-7 rounded-3xl bg-velvet-card/70 backdrop-blur-xl border border-velvet-line/16 p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <FolderGit2
@@ -535,6 +501,7 @@ function Dashboard() {
             </ul>
           )}
         </section>
+        </div>
       </div>
     </div>
   );

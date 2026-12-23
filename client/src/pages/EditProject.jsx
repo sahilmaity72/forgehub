@@ -133,11 +133,17 @@ function EditProject() {
 
   const initialValues = {
     name: project.name || "",
+    shortDescription: project.shortDescription || "",
     description: project.description || "",
+    goals: project.goals || "",
+    expectedOutcomes: project.expectedOutcomes || "",
     category: project.category || "web",
     difficulty: project.difficulty || "intermediate",
     status: project.status || "recruiting",
+    visibility: project.visibility || "public",
+    isPublished: project.isPublished ?? true,
     maxTeamSize: project.maxTeamSize || 4,
+    openPositions: Array.isArray(project.openPositions) ? project.openPositions : [],
     requiredSkills: project.requiredSkills || [],
     technologies: project.technologies || [],
     githubRepo: project.githubRepo || "",

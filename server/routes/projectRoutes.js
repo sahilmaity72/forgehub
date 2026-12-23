@@ -13,10 +13,19 @@ import {
   getMyProjects,
   getProject,
   getProjectGithub,
+  getRecommendedDevelopers,
   getRecommendedProjects,
+  getTrendingProjects,
   listProjects,
+  publishProject,
+  unpublishProject,
   updateProject,
 } from "../controllers/projectController.js";
+import {
+  bookmarkProject,
+  listSavedProjects,
+  unbookmarkProject,
+} from "../controllers/projectBookmarkController.js";
 import {
   createRequest,
   listProjectRequests,
@@ -54,15 +63,21 @@ const router = express.Router();
 // Every /api/projects route requires authentication.
 router.use(protect);
 
-// Declare /mine and /recommended BEFORE /:id, otherwise Express treats
-// "mine" or "recommended" as an :id parameter and returns 400 "Invalid project ID".
+// Declare static paths BEFORE /:id so Express doesn't treat them as IDs.
 router.get("/mine", getMyProjects);
 router.get("/recommended", getRecommendedProjects);
+router.get("/trending", getTrendingProjects);
+router.get("/bookmarks/mine", listSavedProjects);
 router.get("/", listProjects);
 router.post("/", createProject);
 router.get("/:id", getProject);
 router.patch("/:id", updateProject);
 router.delete("/:id", deleteProject);
+router.put("/:id/bookmark", bookmarkProject);
+router.delete("/:id/bookmark", unbookmarkProject);
+router.post("/:id/publish", loadProject, requireOwner, publishProject);
+router.post("/:id/unpublish", loadProject, requireOwner, unpublishProject);
+router.get("/:id/recommended-developers", loadProject, requireMember, getRecommendedDevelopers);
 
 // Project-scoped collaboration & team routes
 router.post("/:id/requests", loadProject, createRequest);

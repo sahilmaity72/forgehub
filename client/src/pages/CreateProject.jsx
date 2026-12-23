@@ -6,11 +6,17 @@ import ProjectForm from "../components/projects/ProjectForm";
 
 const INITIAL_VALUES = {
   name: "",
+  shortDescription: "",
   description: "",
+  goals: "",
+  expectedOutcomes: "",
   category: "web",
   difficulty: "intermediate",
   status: "recruiting",
+  visibility: "public",
+  isPublished: true,
   maxTeamSize: 4,
+  openPositions: [],
   requiredSkills: [],
   technologies: [],
   githubRepo: "",

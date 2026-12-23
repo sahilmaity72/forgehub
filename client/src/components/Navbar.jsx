@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Search, Settings, ShieldCheck, User } from "lucide-react";
+import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Settings, ShieldCheck, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { getPendingCount } from "../services/requestService";
 import { getInitials } from "../utils/profileUtils";
 import NotificationBell from "./notifications/NotificationBell";
 
-function Navbar({ onOpenCommandPalette }) {
+function Navbar() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,7 +61,7 @@ function Navbar({ onOpenCommandPalette }) {
 
   return (
     <nav aria-label="Primary navigation" className="sticky top-0 z-50 bg-velvet-bg/70 backdrop-blur-xl border-b border-velvet-line/10">
-      <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
         <Link
           to="/"
           className="text-[15px] font-semibold tracking-tight text-velvet-ink shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
@@ -72,26 +72,13 @@ function Navbar({ onOpenCommandPalette }) {
         {/* Avoid flashing Login/Sign up while checking a saved token on refresh. */}
         {!loading && (
           <div className="flex items-center gap-3 sm:gap-4 text-sm min-w-0">
-            {typeof onOpenCommandPalette === "function" && (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                aria-label="Open quick jump menu (Ctrl+K)"
-                className="inline-flex items-center gap-2 rounded-full border border-velvet-line/16 bg-velvet-card/70 hover:bg-velvet-elevated px-2.5 sm:px-3 py-1.5 text-xs text-velvet-muted hover:text-velvet-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50"
-              >
-                <Search className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden md:inline">Jump</span>
-                <kbd className="hidden md:inline rounded border border-velvet-line/18 bg-velvet-bg px-1.5 py-0.5 font-mono text-[10px] text-velvet-subtle leading-none">
-                  Ctrl K
-                </kbd>
-              </button>
-            )}
             {user ? (
               <>
                 <div className="hidden sm:flex items-center gap-1">
                   {[
                     { to: "/showcase", label: "Showcase" },
                     { to: "/projects", label: "Projects" },
+                    { to: "/developers", label: "Developers" },
                     { to: "/my-projects", label: "My projects" },
                     { to: "/my-requests", label: "Requests", badge: badgeCount },
                   ].map((item) => (
@@ -228,6 +215,14 @@ function Navbar({ onOpenCommandPalette }) {
                       className="sm:hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
                     >
                       <span>Projects</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/developers"
+                      onClick={() => setMenuOpen(false)}
+                      className="sm:hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <span>Developers</span>
                     </Link>
                     <Link
                       role="menuitem"

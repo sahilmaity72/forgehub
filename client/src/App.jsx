@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
@@ -7,7 +7,6 @@ import { SocketProvider } from "./context/SocketContext";
 import { NotificationProvider } from "./context/NotificationContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import OfflineBanner from "./components/OfflineBanner";
-import CommandPalette from "./components/CommandPalette";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
@@ -20,6 +19,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 const EditProfile = lazy(() => import("./pages/EditProfile"));
 const DeveloperProfile = lazy(() => import("./pages/DeveloperProfile"));
+const Developers = lazy(() => import("./pages/Developers"));
 const Projects = lazy(() => import("./pages/Projects"));
 const CreateProject = lazy(() => import("./pages/CreateProject"));
 const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
@@ -76,6 +76,14 @@ function PublicOnlyRoute({ children }) {
   return children;
 }
 
+function HomeRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  // Logged-in users go straight to their workspace dashboard instead of the marketing page.
+  if (user) return <Navigate to="/dashboard" replace />;
+  return <Home />;
+}
+
 function NotFoundPage() {
   return (
     <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-5 py-20 text-center">
@@ -121,6 +129,8 @@ const ROUTE_TITLES = [
   { prefix: "/profile/edit", title: "Edit Profile — ForgeHub" },
   { prefix: "/profile", title: "Profile — ForgeHub" },
   { prefix: "/u/", title: "Developer Profile — ForgeHub" },
+  { prefix: "/developers/", title: "Developer Profile — ForgeHub" },
+  { prefix: "/developers", title: "Discover Developers — ForgeHub" },
   { prefix: "/dashboard", title: "Dashboard — ForgeHub" },
   { prefix: "/forgot-password", title: "Forgot Password — ForgeHub" },
   { prefix: "/reset-password", title: "Reset Password — ForgeHub" },
@@ -156,20 +166,6 @@ function RouteFocusManager() {
 }
 
 function App() {
-  const [paletteOpen, setPaletteOpen] = useState(false);
-
-  // Global Ctrl+K / Cmd+K shortcut for quick navigation.
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
   return (
     <AuthProvider>
       <SocketProvider>
@@ -183,16 +179,12 @@ function App() {
         </a>
         <RouteFocusManager />
         <OfflineBanner />
-        <Navbar onOpenCommandPalette={() => setPaletteOpen(true)} />
-        <CommandPalette
-          open={paletteOpen}
-          onClose={() => setPaletteOpen(false)}
-        />
+        <Navbar />
         <div id="main-content">
         <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={<HomeRoute />} />
               <Route path="/showcase" element={<Showcase />} />
               <Route path="/showcase/:slug" element={<ShowcaseDetail />} />
               <Route path="/suspended" element={<SuspendedNotice />} />
@@ -265,6 +257,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <EditProfile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/developers"
+                element={
+                  <ProtectedRoute>
+                    <Developers />
                   </ProtectedRoute>
                 }
               />
