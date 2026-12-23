@@ -33,6 +33,7 @@ import RoleBadge from "../components/collaboration/RoleBadge";
 import ProjectRepoCard from "../components/github/ProjectRepoCard";
 import ConnectRepoDialog from "../components/github/ConnectRepoDialog";
 import ShowcaseEditor from "../components/showcase/ShowcaseEditor";
+import ReportButton from "../components/moderation/ReportButton";
 
 function ProjectDetail() {
   const { id } = useParams();
@@ -301,12 +302,20 @@ function ProjectDetail() {
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
           {!isOwner && (
-            <JoinButton
-              project={project}
-              onViewerChange={(nextViewer) =>
-                setProject((prev) => ({ ...prev, viewer: nextViewer }))
-              }
-            />
+            <>
+              <JoinButton
+                project={project}
+                onViewerChange={(nextViewer) =>
+                  setProject((prev) => ({ ...prev, viewer: nextViewer }))
+                }
+              />
+              <ReportButton
+                targetType="project"
+                targetId={project._id}
+                targetLabel={project.name}
+                isOwn={isOwner}
+              />
+            </>
           )}
           {safeRepo && (
             <a

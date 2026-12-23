@@ -11,6 +11,7 @@ import TeamList from "../components/showcase/TeamList";
 import LikeButton from "../components/showcase/LikeButton";
 import BookmarkButton from "../components/showcase/BookmarkButton";
 import ShareButton from "../components/showcase/ShareButton";
+import ReportButton from "../components/moderation/ReportButton";
 
 function ShowcaseDetail() {
   const { slug } = useParams();
@@ -152,6 +153,11 @@ function ShowcaseDetail() {
               onChange={(next) => setBookmarked(next)}
             />
             <ShareButton slug={item.slug} title={item.title} />
+            <ReportButton
+              targetType="showcase"
+              targetId={item.slug}
+              targetLabel={item.title}
+            />
           </div>
         </div>
 

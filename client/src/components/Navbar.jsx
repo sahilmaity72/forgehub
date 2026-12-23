@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
+import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Search, ShieldCheck, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { getPendingCount } from "../services/requestService";
@@ -192,6 +192,18 @@ function Navbar({ onOpenCommandPalette }) {
                       <Bell className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
                       <span>Notification settings</span>
                     </Link>
+                    {/* UI convenience only: real admin access is enforced by protect + requireAdmin on the server. */}
+                    {user.role === "admin" && (
+                      <Link
+                        role="menuitem"
+                        to="/admin"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-rose hover:bg-velvet-rose/10 transition-colors"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Admin</span>
+                      </Link>
+                    )}
                     <Link
                       role="menuitem"
                       to="/showcase"

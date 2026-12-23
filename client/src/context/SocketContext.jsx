@@ -1,11 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { connectSocket, disconnectSocket, socket } from "../services/socket";
+import { SUSPENDED_REASON_KEY } from "../services/api";
+import { SOCKET_EVENTS } from "../utils/socketEvents";
 import { useAuth } from "./AuthContext";
 
 const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
   const { user, token, logout } = useAuth();
+  const navigate = useNavigate();
   const [rawStatus, setRawStatus] = useState("offline");
 
   useEffect(() => {
@@ -19,6 +23,12 @@ export function SocketProvider({ children }) {
     const handleDisconnect = () => setRawStatus("offline");
     const handleReconnectAttempt = () => setRawStatus("reconnecting");
     const handleConnectError = (err) => {
+      if (err?.message === "Account suspended") {
+        disconnectSocket();
+        logout();
+        navigate("/suspended", { replace: true });
+        return;
+      }
       if (err?.message === "Authentication failed") {
         disconnectSocket();
         logout();
@@ -27,11 +37,20 @@ export function SocketProvider({ children }) {
       setRawStatus("reconnecting");
     };
 
+    const handleSuspended = (payload) => {
+      const reason = payload?.reason || "";
+      sessionStorage.setItem(SUSPENDED_REASON_KEY, reason);
+      disconnectSocket();
+      logout();
+      navigate("/suspended", { replace: true, state: { reason } });
+    };
+
     // StrictMode mounts effects twice: clean up every listener on unmount.
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.io.on("reconnect_attempt", handleReconnectAttempt);
     socket.on("connect_error", handleConnectError);
+    socket.on(SOCKET_EVENTS.ACCOUNT_SUSPENDED, handleSuspended);
 
     queueMicrotask(() => {
       if (!socket.connected) setRawStatus("connecting");
@@ -43,8 +62,9 @@ export function SocketProvider({ children }) {
       socket.off("disconnect", handleDisconnect);
       socket.io.off("reconnect_attempt", handleReconnectAttempt);
       socket.off("connect_error", handleConnectError);
+      socket.off(SOCKET_EVENTS.ACCOUNT_SUSPENDED, handleSuspended);
     };
-  }, [token, user, logout]);
+  }, [token, user, logout, navigate]);
 
   // Derive "offline" cleanly when logged out instead of calling setState synchronously in effect.
   const status = token && user ? rawStatus : "offline";

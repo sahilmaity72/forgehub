@@ -5,6 +5,8 @@ import {
   Clock,
   Inbox,
   MessageSquare,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
   UserMinus,
   UserPlus,
@@ -26,6 +28,9 @@ const TYPE_META = {
   "task:due-soon": { icon: Clock, label: "Due soon", tone: "text-velvet-rose" },
   "task:overdue": { icon: AlertTriangle, label: "Overdue", tone: "text-velvet-rose" },
   "chat:unread": { icon: MessageSquare, label: "Chat", tone: "text-velvet-lavender" },
+  "showcase:hidden": { icon: ShieldAlert, label: "Moderation", tone: "text-velvet-rose" },
+  "showcase:restored": { icon: ShieldCheck, label: "Moderation", tone: "text-velvet-lavender" },
+  "report:resolved": { icon: ShieldCheck, label: "Report", tone: "text-velvet-lavender" },
 };
 
 function NotificationItem({ notification, onRead, onDelete, onNavigate }) {

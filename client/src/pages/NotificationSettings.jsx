@@ -84,6 +84,9 @@ function NotificationSettings() {
       ) : (
         <section className="rounded-3xl border border-velvet-line/16 bg-velvet-card/70 px-6 py-2">
           <PreferenceToggles initialPrefs={prefs} onChange={setPrefs} />
+          <p className="py-4 border-t border-velvet-line/10 text-xs text-velvet-muted">
+            Important account and moderation notices cannot be turned off.
+          </p>
         </section>
       )}
     </main>

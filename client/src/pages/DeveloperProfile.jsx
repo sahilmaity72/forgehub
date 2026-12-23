@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertCircle, Loader2, UserX } from "lucide-react";
 import { getPublicProfile } from "../services/userService";
+import { useAuth } from "../context/AuthContext";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import SkillBadgeList from "../components/profile/SkillBadgeList";
 import ProjectList from "../components/profile/ProjectList";
 import GithubProfileSection from "../components/github/GithubProfileSection";
+import ReportButton from "../components/moderation/ReportButton";
 
 function DeveloperProfile() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -93,6 +96,15 @@ function DeveloperProfile() {
   return (
     <main className="max-w-5xl mx-auto px-5 py-12 space-y-8">
       <ProfileHeader user={profile} label="ForgeHub · Public Profile" />
+
+      <div className="flex justify-end">
+        <ReportButton
+          targetType="user"
+          targetId={profile?._id}
+          targetLabel={profile?.name}
+          isOwn={Boolean(user?._id && String(user._id) === String(profile?._id))}
+        />
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
         <aside className="md:col-span-4 space-y-6 md:border-r md:border-velvet-line/12 md:pr-6">

@@ -41,9 +41,18 @@ function PublishChecklist({
       </div>
 
       {isHidden ? (
-        <p className="text-xs text-velvet-rose leading-relaxed">
-          This showcase is hidden and cannot be edited or published right now.
-        </p>
+        <div
+          role="alert"
+          className="rounded-xl border border-velvet-rose/35 bg-velvet-rose/10 p-3.5 text-xs text-velvet-rose space-y-1"
+        >
+          <p className="font-semibold">Hidden by moderators</p>
+          {showcase?.hiddenReason && (
+            <p className="text-velvet-body">Reason: {showcase.hiddenReason}</p>
+          )}
+          <p className="text-velvet-muted">
+            Publishing and unpublishing are disabled while this showcase is hidden.
+          </p>
+        </div>
       ) : checklist.ready ? (
         <div className="flex items-center gap-2 text-xs text-velvet-lavender">
           <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />

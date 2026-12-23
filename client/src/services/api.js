@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 
 // Single shared localStorage key so every file reads and clears the same token.
 export const TOKEN_KEY = "forgehub_token";
+export const SUSPENDED_REASON_KEY = "forgehub_suspended_reason";
 
 const STATUS_FALLBACK_MESSAGES = {
   400: "Please check your input and try again.",
@@ -80,6 +81,21 @@ api.interceptors.response.use(
     const skipAuthRedirect = Boolean(error.config?.skipAuthRedirect);
 
     error.normalized = normalizeApiError(error);
+
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.code === "ACCOUNT_SUSPENDED" &&
+      !isAuthFormRequest &&
+      !skipAuthRedirect
+    ) {
+      const reason = error.response?.data?.reason || "";
+      sessionStorage.setItem(SUSPENDED_REASON_KEY, reason);
+      localStorage.removeItem(TOKEN_KEY);
+      if (window.location.pathname !== "/suspended") {
+        window.location.href = "/suspended";
+      }
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401 && !isAuthFormRequest && !skipAuthRedirect) {
       localStorage.removeItem(TOKEN_KEY);

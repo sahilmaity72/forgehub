@@ -71,11 +71,23 @@ function Login() {
       toast.success(`Welcome back, ${user.name}!`);
       navigate(redirectTo, { replace: true });
     } catch (error) {
-      const message =
-        error.normalized?.message ||
-        error.response?.data?.message ||
-        "Could not log in. Please try again.";
-      setServerError(message);
+      if (
+        error.response?.status === 403 &&
+        error.response?.data?.code === "ACCOUNT_SUSPENDED"
+      ) {
+        const reason = error.response?.data?.reason;
+        setServerError(
+          reason
+            ? `Your account has been suspended: ${reason}. If you think this is a mistake, contact the site owner.`
+            : "Your account has been suspended. If you think this is a mistake, contact the site owner."
+        );
+      } else {
+        const message =
+          error.normalized?.message ||
+          error.response?.data?.message ||
+          "Could not log in. Please try again.";
+        setServerError(message);
+      }
     } finally {
       setSubmitting(false);
     }

@@ -33,6 +33,14 @@ const NotificationSettings = lazy(() => import("./pages/NotificationSettings"));
 const Showcase = lazy(() => import("./pages/Showcase"));
 const ShowcaseDetail = lazy(() => import("./pages/ShowcaseDetail"));
 const Bookmarks = lazy(() => import("./pages/Bookmarks"));
+const SuspendedNotice = lazy(() => import("./pages/SuspendedNotice"));
+const AdminRoute = lazy(() => import("./components/AdminRoute"));
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const AdminOverview = lazy(() => import("./pages/admin/AdminOverview"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
+const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
+const AdminAudit = lazy(() => import("./pages/admin/AdminAudit"));
 
 function PageLoader() {
   return (
@@ -123,6 +131,21 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/showcase" element={<Showcase />} />
               <Route path="/showcase/:slug" element={<ShowcaseDetail />} />
+              <Route path="/suspended" element={<SuspendedNotice />} />
+              <Route
+                path="/admin"
+                element={
+                  <AdminRoute>
+                    <AdminLayout />
+                  </AdminRoute>
+                }
+              >
+                <Route index element={<AdminOverview />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="reports" element={<AdminReports />} />
+                <Route path="content" element={<AdminContent />} />
+                <Route path="audit" element={<AdminAudit />} />
+              </Route>
               <Route
                 path="/bookmarks"
                 element={
