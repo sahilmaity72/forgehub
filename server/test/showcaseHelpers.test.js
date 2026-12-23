@@ -10,6 +10,7 @@ import {
 } from "../utils/showcaseValidators.js";
 import {
   publishChecklist,
+  toOwnerView,
   toPublicCard,
   toPublicDetail,
 } from "../utils/showcaseMappers.js";
@@ -170,5 +171,21 @@ describe("mappers, checklist, milestone notification & repair helper", () => {
       [{ _id: "s1", count: 3 }, { _id: "s2", count: 2 }]
     );
     assert.deepEqual(drifted, [{ _id: "s1", from: 5, to: 3 }]);
+
+    const ownerHidden = toOwnerView(
+      {
+        slug: "forge-123456",
+        status: "hidden",
+        title: "Forge",
+        hiddenReason: "Spam link",
+        hiddenBy: "admin-secret-id",
+        hiddenAt: new Date(),
+      },
+      { status: "completed" }
+    );
+    assert.equal(ownerHidden.moderationHidden, true);
+    assert.equal(ownerHidden.hiddenReason, "Spam link");
+    assert.equal("hiddenBy" in ownerHidden, false);
+    assert.equal("hiddenAt" in ownerHidden, false);
   });
 });

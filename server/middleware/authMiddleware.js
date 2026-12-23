@@ -1,5 +1,8 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { shouldTouchActivity } from "../utils/stats.js";
+
+const ACTIVITY_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
 export const protect = async (req, res, next) => {
   try {
@@ -16,9 +19,33 @@ export const protect = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    // Always read role and status from the database (never trust token claims for privileges).
     const user = await User.findById(decoded.id);
     if (!user) {
       return res.status(401).json({ message: "User no longer exists" });
+    }
+
+    if (user.status === "suspended") {
+      return res.status(403).json({
+        message: "Your account has been suspended",
+        code: "ACCOUNT_SUSPENDED",
+        reason: user.suspendedReason || "",
+      });
+    }
+
+    // Throttled, fire-and-forget activity update (never slows down or breaks requests).
+    const now = new Date();
+    if (shouldTouchActivity(user.lastActiveAt, now, ACTIVITY_WINDOW_MS)) {
+      const cutoff = new Date(now.getTime() - ACTIVITY_WINDOW_MS);
+      User.updateOne(
+        {
+          _id: user._id,
+          $or: [{ lastActiveAt: null }, { lastActiveAt: { $lt: cutoff } }],
+        },
+        { $set: { lastActiveAt: now } }
+      ).catch((err) => {
+        console.error("Activity touch failed:", err?.message || "error");
+      });
     }
 
     req.user = user;

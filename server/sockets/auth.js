@@ -12,11 +12,15 @@ export async function authenticateSocket(socket, next) {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id)
-      .select("name avatar role")
+      .select("name avatar role status")
       .lean();
 
     if (!user) {
       return next(new Error("Authentication failed"));
+    }
+
+    if (user.status === "suspended") {
+      return next(new Error("Account suspended"));
     }
 
     socket.data.user = {

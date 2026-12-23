@@ -21,7 +21,8 @@ export function createOptionalAuth({
       if (!decoded?.id) return next();
 
       const user = await findUser(decoded.id);
-      if (user) req.user = user;
+      // Treat suspended accounts as guests on public routes.
+      if (user && user.status !== "suspended") req.user = user;
     } catch {
       // Invalid/expired token behaves just like a guest visit.
       req.user = null;

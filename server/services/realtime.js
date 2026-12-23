@@ -47,3 +47,19 @@ export async function forceLeaveProject(projectId, userId) {
     });
   }
 }
+
+/**
+ * Notify and disconnect every active socket belonging to a suspended user.
+ * Silently no-ops when Socket.IO was never initialized (tests, CLI scripts).
+ */
+export async function disconnectUser(userId, reason = "") {
+  const io = getIO();
+  if (!io) return;
+
+  const uId = String(userId);
+  const sockets = await io.in(userRoom(uId)).fetchSockets();
+  for (const remoteSocket of sockets) {
+    remoteSocket.emit(EVENTS.ACCOUNT_SUSPENDED, { reason });
+    remoteSocket.disconnect(true);
+  }
+}

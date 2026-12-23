@@ -10,6 +10,8 @@ import taskRoutes from "./routes/taskRoutes.js";
 import githubRoutes from "./routes/githubRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import showcaseRoutes from "./routes/showcaseRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
 
 function parseAllowedOrigins() {
@@ -120,6 +122,8 @@ export function createApp(options = {}) {
   app.use("/api/github", githubRoutes);
   app.use("/api/notifications", notificationRoutes);
   app.use("/api/showcase", showcaseRoutes);
+  app.use("/api/reports", reportRoutes);
+  app.use("/api/admin", adminRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

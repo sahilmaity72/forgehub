@@ -62,6 +62,17 @@ const showcaseSchema = new mongoose.Schema(
     // Phase 12: admin hides or features a showcase here.
     featured: { type: Boolean, default: false },
     hiddenReason: { type: String, maxlength: 200, default: "" },
+    hiddenBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    hiddenAt: { type: Date, default: null },
+    statusBeforeHide: {
+      type: String,
+      enum: ["draft", "published"],
+      default: null,
+    },
   },
   {
     timestamps: true,

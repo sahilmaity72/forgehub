@@ -23,4 +23,9 @@ export const dedupeKeys = {
   overdue: (taskId) => `task:overdue:${String(taskId)}`,
   chatUnread: (projectId) => `chat:${String(projectId)}`,
   milestone: (showcaseId, count) => `milestone:${String(showcaseId)}:${count}`,
+  showcaseHidden: (showcaseId, hiddenAtISO) =>
+    `showcase:hidden:${String(showcaseId)}:${String(hiddenAtISO)}`,
+  showcaseRestored: (showcaseId, restoredAtISO) =>
+    `showcase:restored:${String(showcaseId)}:${String(restoredAtISO)}`,
+  reportResolved: (reportId) => `report:resolved:${String(reportId)}`,
 };

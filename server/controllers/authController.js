@@ -106,6 +106,16 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
+    // Check suspension AFTER verifying the password so strangers cannot probe
+    // whether an email address is suspended without knowing its password.
+    if (user.status === "suspended") {
+      return res.status(403).json({
+        message: "Your account has been suspended",
+        code: "ACCOUNT_SUSPENDED",
+        reason: user.suspendedReason || "",
+      });
+    }
+
     const token = generateToken(user._id);
 
     return res.status(200).json({

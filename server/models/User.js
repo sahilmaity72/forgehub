@@ -52,6 +52,35 @@ const userSchema = new mongoose.Schema(
       default: "user",
     },
 
+    status: {
+      type: String,
+      enum: ["active", "suspended"],
+      default: "active",
+    },
+
+    suspendedReason: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
+    },
+
+    suspendedAt: {
+      type: Date,
+      default: null,
+    },
+
+    suspendedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    lastActiveAt: {
+      type: Date,
+      default: null,
+    },
+
     bio: {
       type: String,
       trim: true,
@@ -116,6 +145,10 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+userSchema.index({ role: 1, status: 1 });
+userSchema.index({ createdAt: -1 });
+userSchema.index({ lastActiveAt: -1 });
 
 const User = mongoose.model("User", userSchema);
 

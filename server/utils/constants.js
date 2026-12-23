@@ -3,6 +3,37 @@
 export const TASK_STATUSES = ["todo", "in-progress", "completed"];
 export const TASK_PRIORITIES = ["low", "medium", "high"];
 export const SHOWCASE_STATUSES = ["draft", "published", "hidden"];
+export const PROJECT_STATUSES = ["recruiting", "in-progress", "completed"];
+export const USER_STATUSES = ["active", "suspended"];
+export const REPORT_TARGET_TYPES = ["showcase", "project", "user"];
+export const REPORT_REASONS = [
+  "spam",
+  "inappropriate",
+  "harassment",
+  "copyright",
+  "misleading",
+  "other",
+];
+export const REPORT_STATUSES = ["open", "resolved"];
+export const REPORT_RESOLUTIONS = ["dismissed", "action-taken"];
+export const MODERATION_ACTIONS = [
+  "none",
+  "hide-showcase",
+  "suspend-user",
+  "delete-project",
+];
+export const AUDIT_ACTIONS = [
+  "user.suspend",
+  "user.unsuspend",
+  "showcase.hide",
+  "showcase.restore",
+  "showcase.feature",
+  "showcase.unfeature",
+  "project.delete",
+  "report.resolve",
+  "role.change.cli",
+];
+export const MAX_FEATURED = 12;
 export const PROJECT_CATEGORIES = [
   "web",
   "mobile",

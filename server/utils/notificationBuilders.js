@@ -130,6 +130,38 @@ export function buildNotification(type, ctx = {}) {
       };
     }
 
+    case "showcase:hidden": {
+      if (!hasValidId(projectId)) return { error: "projectId is required" };
+      const titleText = truncate(ctx.showcaseTitle || projectName || "Untitled", 60);
+      const reason = truncate(ctx.reason || "Policy violation", 160);
+      return {
+        title: `Your showcase "${titleText}" was hidden by moderators`,
+        body: reason,
+        link: `/projects/${projectId}`,
+        data: { projectId },
+      };
+    }
+
+    case "showcase:restored": {
+      if (!hasValidId(projectId)) return { error: "projectId is required" };
+      const titleText = truncate(ctx.showcaseTitle || projectName || "Untitled", 60);
+      return {
+        title: "Showcase restored",
+        body: `Your showcase "${titleText}" was restored by moderators.`,
+        link: `/projects/${projectId}`,
+        data: { projectId },
+      };
+    }
+
+    case "report:resolved":
+      // Generic message: NEVER reveal the moderation outcome or who handled the report.
+      return {
+        title: "Report reviewed",
+        body: "We reviewed your report. Thank you for helping keep ForgeHub safe.",
+        link: "/notifications",
+        data: {},
+      };
+
     default:
       return { error: `Unknown notification type: ${String(type)}` };
   }

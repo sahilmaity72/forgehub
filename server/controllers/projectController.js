@@ -1,12 +1,9 @@
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
-import Task from "../models/Task.js";
-import Message from "../models/Message.js";
-import Notification from "../models/Notification.js";
 import { parseGithubRepo } from "../utils/githubParsers.js";
 import { fetchRepo, fetchRepoLanguages } from "../services/githubService.js";
-import { deleteShowcaseAndChildren } from "../services/showcaseService.js";
+import { deleteProjectCascade } from "../services/projectCascade.js";
 import { sendGithubError } from "./githubController.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
@@ -325,13 +322,7 @@ export const deleteProject = async (req, res, next) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    await Promise.all([
-      CollaborationRequest.deleteMany({ project: deleted._id }),
-      Task.deleteMany({ project: deleted._id }),
-      Message.deleteMany({ project: deleted._id }),
-      Notification.deleteMany({ project: deleted._id }),
-      deleteShowcaseAndChildren(deleted._id),
-    ]);
+    await deleteProjectCascade(deleted);
 
     return res.status(200).json({ message: "Project deleted" });
   } catch (error) {

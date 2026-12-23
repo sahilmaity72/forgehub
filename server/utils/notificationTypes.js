@@ -12,6 +12,9 @@ export const NOTIFICATION_TYPES = Object.freeze([
   "task:overdue",
   "chat:unread",
   "showcase:milestone",
+  "showcase:hidden",
+  "showcase:restored",
+  "report:resolved",
 ]);
 
 export const NOTIFICATION_CATEGORIES = Object.freeze([
@@ -34,6 +37,11 @@ const TYPE_TO_CATEGORY = Object.freeze({
   "chat:unread": "chat",
   // Reuse the existing "team" category so preference screens need no schema change.
   "showcase:milestone": "team",
+  // "system" is intentionally NOT in NOTIFICATION_CATEGORIES or DEFAULT_PREFERENCES
+  // so users can never mute account or moderation notices.
+  "showcase:hidden": "system",
+  "showcase:restored": "system",
+  "report:resolved": "system",
 });
 
 export const DEFAULT_PREFERENCES = Object.freeze({
@@ -49,9 +57,11 @@ export function typeToCategory(type) {
 }
 
 // Missing or non-boolean preferences default to enabled so old user docs keep receiving alerts.
+// System notices are always enabled regardless of stored preferences.
 export function isEnabled(prefs, type) {
   const category = typeToCategory(type);
   if (!category) return false;
+  if (category === "system") return true;
   if (!prefs || typeof prefs !== "object") return true;
   const val = prefs[category];
   return typeof val === "boolean" ? val : true;

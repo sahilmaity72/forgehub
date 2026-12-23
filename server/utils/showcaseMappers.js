@@ -145,6 +145,13 @@ export function toOwnerView(showcase, project) {
     publishedAt: showcase.publishedAt || null,
     likeCount: Math.max(0, Number(showcase.likeCount) || 0),
     featured: Boolean(showcase.featured),
+    // Never expose hiddenBy or any admin identity to owners.
+    ...(showcase.status === "hidden"
+      ? {
+          moderationHidden: true,
+          hiddenReason: showcase.hiddenReason || "",
+        }
+      : { moderationHidden: false }),
     checklist: publishChecklist(showcase, project),
   };
 }

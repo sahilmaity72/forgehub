@@ -31,6 +31,7 @@ export const EVENTS = Object.freeze({
   TASKS_CHANGED: "tasks:changed",
   TEAM_CHANGED: "team:changed",
   ROOM_KICKED: "room:kicked",
+  ACCOUNT_SUSPENDED: "account:suspended",
   NOTIFICATION_NEW: "notification:new",
   NOTIFICATION_UPDATE: "notification:update",
   NOTIFICATION_COUNT: "notification:count",
