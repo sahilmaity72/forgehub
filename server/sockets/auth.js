@@ -12,10 +12,16 @@ export async function authenticateSocket(socket, next) {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id)
-      .select("name avatar role status")
+      .select("name avatar role status tokenVersion")
       .lean();
 
     if (!user) {
+      return next(new Error("Authentication failed"));
+    }
+
+    const tokenTv = typeof decoded.tv === "number" ? decoded.tv : 0;
+    const currentTv = typeof user.tokenVersion === "number" ? user.tokenVersion : 0;
+    if (tokenTv !== currentTv) {
       return next(new Error("Authentication failed"));
     }
 

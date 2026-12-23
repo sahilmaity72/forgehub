@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { TOKEN_KEY } from "../services/api";
 import {
   getMe,
@@ -29,12 +29,14 @@ export function AuthProvider({ children }) {
         if (isActive) {
           setUser(profile);
         }
-      } catch {
-        // Clear invalid or expired tokens so the app falls back to logged-out state.
-        localStorage.removeItem(TOKEN_KEY);
-        if (isActive) {
-          setToken(null);
-          setUser(null);
+      } catch (err) {
+        // Clear token ONLY on 401 so temporary network blips or 500s never log users out.
+        if (err?.response?.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          if (isActive) {
+            setToken(null);
+            setUser(null);
+          }
         }
       } finally {
         if (isActive) {
@@ -81,15 +83,15 @@ export function AuthProvider({ children }) {
     return saveSessionAndFetchProfile(data);
   }
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
-  }
+  }, []);
 
-  function updateUser(partialUser) {
+  const updateUser = useCallback((partialUser) => {
     setUser((prev) => (prev ? { ...prev, ...partialUser } : partialUser));
-  }
+  }, []);
 
   const value = {
     user,

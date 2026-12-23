@@ -35,7 +35,7 @@ const FEATURES = [
   {
     title: "GitHub integration",
     description:
-      "Connect your repository so branches and pull requests stay in one view.",
+      "Connect your repository to view stats, topics, license, and language breakdowns in one place.",
     icon: GitBranch,
   },
   {
@@ -50,43 +50,43 @@ function FeaturesSection() {
   return (
     <section
       aria-labelledby="features-heading"
-      className="py-20 sm:py-28 px-5 border-t border-[#d8c6ff]/8"
+      className="py-20 sm:py-28 px-5 border-t border-velvet-line/10"
     >
       <div className="max-w-6xl mx-auto">
         <div className="text-center max-w-2xl mx-auto">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#9b90b5]">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-velvet-subtle">
             Platform
           </p>
           <h2
             id="features-heading"
-            className="mt-2 text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-[#f7f4fc]"
+            className="mt-2 text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-velvet-ink"
           >
             Everything you need,{" "}
-            <span className="font-serif italic font-normal text-[#dfd2ff]">
+            <span className="font-serif italic font-normal text-velvet-lavender">
               nothing noisy
             </span>
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-[#aea5c4]">
+          <p className="mt-3 text-sm sm:text-base text-velvet-muted">
             Thoughtful tools built to help small engineering teams stay aligned.
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px rounded-2xl overflow-hidden bg-[#d8c6ff]/12 border border-[#d8c6ff]/12">
+        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px rounded-2xl overflow-hidden bg-velvet-line/12 border border-velvet-line/12">
           {FEATURES.map((feature) => {
             const Icon = feature.icon;
             return (
               <article
                 key={feature.title}
-                className="group bg-[#13101d]/90 hover:bg-[#1a1527] p-7 sm:p-8 transition-colors"
+                className="group bg-velvet-surface/90 hover:bg-velvet-elevated p-7 sm:p-8 transition-colors"
               >
                 <Icon
-                  className="w-5 h-5 text-[#dfd2ff] opacity-85 group-hover:opacity-100 transition-opacity"
+                  className="w-5 h-5 text-velvet-lavender opacity-85 group-hover:opacity-100 transition-opacity"
                   aria-hidden="true"
                 />
-                <h3 className="mt-6 text-base font-medium tracking-tight text-[#f7f4fc]">
+                <h3 className="mt-6 text-base font-medium tracking-tight text-velvet-ink">
                   {feature.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#aea5c4]">
+                <p className="mt-2 text-sm leading-relaxed text-velvet-muted">
                   {feature.description}
                 </p>
               </article>

@@ -1,4 +1,12 @@
 import { GITHUB_USERNAME_REGEX } from "./githubParsers.js";
+import { PROJECT_CATEGORIES } from "./constants.js";
+import {
+  LEETCODE_USERNAME_REGEX,
+  REMOTE_PREFERENCES,
+  validatePinnedRepos,
+  validateSafeHttpUrl,
+  validateSkillDetails,
+} from "./accountValidators.js";
 
 const EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"];
 const AVAILABILITY_STATUSES = ["available", "limited", "unavailable"];
@@ -163,6 +171,129 @@ export function validateProfileUpdate(body) {
     const result = validateProjects(body.previousProjects);
     if (result.error) return result;
     updates.previousProjects = result.value;
+  }
+
+  if (hasOwn(body, "headline")) {
+    if (typeof body.headline !== "string" || body.headline.trim().length > 120) {
+      return { error: "headline must be at most 120 characters" };
+    }
+    updates.headline = body.headline.trim();
+  }
+
+  if (hasOwn(body, "location")) {
+    if (typeof body.location !== "string" || body.location.trim().length > 80) {
+      return { error: "location must be at most 80 characters" };
+    }
+    updates.location = body.location.trim();
+  }
+
+  if (hasOwn(body, "currentRole")) {
+    if (typeof body.currentRole !== "string" || body.currentRole.trim().length > 80) {
+      return { error: "currentRole must be at most 80 characters" };
+    }
+    updates.currentRole = body.currentRole.trim();
+  }
+
+  if (hasOwn(body, "portfolioUrl")) {
+    const res = validateSafeHttpUrl(body.portfolioUrl, "portfolioUrl");
+    if (res.error) return res;
+    updates.portfolioUrl = res.value;
+  }
+
+  if (hasOwn(body, "linkedinUrl")) {
+    const res = validateSafeHttpUrl(body.linkedinUrl, "linkedinUrl", {
+      requiredHost: "linkedin.com",
+    });
+    if (res.error) return res;
+    updates.linkedinUrl = res.value;
+  }
+
+  if (hasOwn(body, "leetcodeUsername")) {
+    if (typeof body.leetcodeUsername !== "string") {
+      return { error: "leetcodeUsername must be a string" };
+    }
+    const val = body.leetcodeUsername.trim();
+    if (val && !LEETCODE_USERNAME_REGEX.test(val)) {
+      return { error: "Invalid LeetCode username (letters, digits, _ or -, max 30 chars)" };
+    }
+    updates.leetcodeUsername = val;
+  }
+
+  if (hasOwn(body, "skillDetails")) {
+    const res = validateSkillDetails(body.skillDetails);
+    if (res.error) return res;
+    updates.skillDetails = res.value;
+    // Keep flat skills[] in sync so Phase 5 Smart Matching keeps working identically.
+    updates.skills = res.value.map((item) => item.name);
+  }
+
+  if (hasOwn(body, "preferredRoles")) {
+    const res = validateTagArray(body.preferredRoles, "preferredRoles");
+    if (res.error) return res;
+    updates.preferredRoles = res.value;
+  }
+
+  if (hasOwn(body, "preferredCategories")) {
+    if (!Array.isArray(body.preferredCategories)) {
+      return { error: "preferredCategories must be an array" };
+    }
+    const unique = [...new Set(body.preferredCategories)];
+    if (!unique.every((c) => typeof c === "string" && PROJECT_CATEGORIES.includes(c))) {
+      return { error: "Invalid project category in preferredCategories" };
+    }
+    updates.preferredCategories = unique;
+  }
+
+  if (hasOwn(body, "preferredTeamSize")) {
+    if (body.preferredTeamSize === null || body.preferredTeamSize === "") {
+      updates.preferredTeamSize = null;
+    } else {
+      const n = Number(body.preferredTeamSize);
+      if (!Number.isInteger(n) || n < 2 || n > 20) {
+        return { error: "preferredTeamSize must be an integer between 2 and 20" };
+      }
+      updates.preferredTeamSize = n;
+    }
+  }
+
+  if (hasOwn(body, "remotePreference")) {
+    if (typeof body.remotePreference !== "string" || ![...REMOTE_PREFERENCES, ""].includes(body.remotePreference)) {
+      return { error: "Invalid remotePreference" };
+    }
+    updates.remotePreference = body.remotePreference;
+  }
+
+  if (hasOwn(body, "weeklyHours")) {
+    if (body.weeklyHours === null || body.weeklyHours === "") {
+      updates.weeklyHours = null;
+    } else {
+      const n = Number(body.weeklyHours);
+      if (!Number.isFinite(n) || n < 1 || n > 80) {
+        return { error: "weeklyHours must be between 1 and 80" };
+      }
+      updates.weeklyHours = Math.round(n);
+    }
+  }
+
+  if (hasOwn(body, "pinnedRepos")) {
+    const res = validatePinnedRepos(body.pinnedRepos);
+    if (res.error) return res;
+    updates.pinnedRepos = res.value;
+  }
+
+  if (hasOwn(body, "privacy")) {
+    if (!body.privacy || typeof body.privacy !== "object" || Array.isArray(body.privacy)) {
+      return { error: "privacy must be an object" };
+    }
+    const allowedPrivacy = ["showLocation", "showSocials", "showProjects", "showGithub"];
+    for (const key of allowedPrivacy) {
+      if (hasOwn(body.privacy, key)) {
+        if (typeof body.privacy[key] !== "boolean") {
+          return { error: `privacy.${key} must be a boolean` };
+        }
+        updates[`privacy.${key}`] = body.privacy[key];
+      }
+    }
   }
 
   return { updates };

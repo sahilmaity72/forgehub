@@ -340,6 +340,15 @@ function ProjectDetail() {
               <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
           )}
+          {project.showcaseSlug && (
+            <Link
+              to={`/showcase/${encodeURIComponent(project.showcaseSlug)}`}
+              className="inline-flex items-center gap-2 rounded-full border border-velvet-lavender/35 bg-velvet-lavender/12 hover:bg-velvet-lavender/20 px-4 py-2 font-mono text-xs text-velvet-lavender transition-colors"
+            >
+              <span>View public showcase</span>
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </header>
 

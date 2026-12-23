@@ -21,13 +21,19 @@ export async function rejectRequest(requestId, note = "") {
   return response.data;
 }
 
-export async function listProjectRequests(projectId, params = {}) {
-  const response = await api.get(`/projects/${projectId}/requests`, { params });
+export async function listProjectRequests(projectId, params = {}, options = {}) {
+  const response = await api.get(`/projects/${projectId}/requests`, {
+    params,
+    signal: options.signal,
+  });
   return response.data;
 }
 
-export async function listMyRequests(params = {}) {
-  const response = await api.get("/requests/mine", { params });
+export async function listMyRequests(params = {}, options = {}) {
+  const response = await api.get("/requests/mine", {
+    params,
+    signal: options.signal,
+  });
   return response.data;
 }
 

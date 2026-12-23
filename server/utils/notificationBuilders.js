@@ -1,5 +1,6 @@
 // Pure notification template builders and safe internal link validator.
 // Never includes HTML, emails, or raw chat message text.
+import { isValidSlug } from "./slug.js";
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
@@ -121,7 +122,7 @@ export function buildNotification(type, ctx = {}) {
 
     case "showcase:milestone": {
       const slug = typeof ctx.slug === "string" ? ctx.slug.trim() : "";
-      if (!slug) return { error: "slug is required" };
+      if (!isValidSlug(slug)) return { error: "Valid slug is required" };
       return {
         title: "Showcase milestone",
         body: `Your showcase ${projectName} reached ${count} ${count === 1 ? "like" : "likes"}!`,

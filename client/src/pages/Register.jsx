@@ -6,11 +6,16 @@ import { useAuth } from "../context/AuthContext";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function validateForm({ name, email, password }) {
+function validateForm({ name, username, email, password, confirmPassword }) {
   const errors = {};
 
   if (!name.trim()) {
     errors.name = "Name is required";
+  }
+
+  const cleanUser = username.trim().toLowerCase();
+  if (cleanUser && !/^[a-z0-9](?:[a-z0-9_-]{1,22}[a-z0-9])$/.test(cleanUser)) {
+    errors.username = "3–24 chars: letters, digits, _ or - (no leading/trailing _ or -)";
   }
 
   if (!email.trim()) {
@@ -21,8 +26,12 @@ function validateForm({ name, email, password }) {
 
   if (!password) {
     errors.password = "Password is required";
-  } else if (password.length < 6) {
-    errors.password = "Password must be at least 6 characters";
+  } else if (password.length < 8) {
+    errors.password = "Password must be at least 8 characters";
+  }
+
+  if (password !== confirmPassword) {
+    errors.confirmPassword = "Passwords do not match";
   }
 
   return errors;
@@ -34,8 +43,10 @@ function Register() {
 
   const [formData, setFormData] = useState({
     name: "",
+    username: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -67,6 +78,7 @@ function Register() {
     try {
       const user = await register({
         name: formData.name.trim(),
+        ...(formData.username.trim() ? { username: formData.username.trim() } : {}),
         email: formData.email.trim(),
         password: formData.password,
       });
@@ -137,6 +149,29 @@ function Register() {
 
           <div>
             <label
+              htmlFor="register-username"
+              className="block text-sm font-medium text-velvet-body mb-1.5"
+            >
+              Username <span className="text-velvet-faint font-normal">(optional)</span>
+            </label>
+            <input
+              id="register-username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              value={formData.username}
+              onChange={handleChange}
+              placeholder="alex_dev"
+              aria-invalid={Boolean(errors.username)}
+              className="w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 text-sm font-mono text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
+            />
+            {errors.username && (
+              <p className="mt-1.5 text-xs text-velvet-rose">{errors.username}</p>
+            )}
+          </div>
+
+          <div>
+            <label
               htmlFor="register-email"
               className="block text-sm font-medium text-velvet-body mb-1.5"
             >
@@ -181,7 +216,7 @@ function Register() {
                 autoComplete="new-password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={
                   errors.password ? "register-password-error" : undefined
@@ -207,6 +242,31 @@ function Register() {
                 className="mt-1.5 text-xs text-velvet-rose"
               >
                 {errors.password}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="register-confirm"
+              className="block text-sm font-medium text-velvet-body mb-1.5"
+            >
+              Confirm password
+            </label>
+            <input
+              id="register-confirm"
+              name="confirmPassword"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="Re-enter your password"
+              aria-invalid={Boolean(errors.confirmPassword)}
+              className="w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 text-sm text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
+            />
+            {errors.confirmPassword && (
+              <p className="mt-1.5 text-xs text-velvet-rose">
+                {errors.confirmPassword}
               </p>
             )}
           </div>

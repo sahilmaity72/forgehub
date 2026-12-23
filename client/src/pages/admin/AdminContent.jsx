@@ -23,6 +23,7 @@ function AdminContent() {
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
+  const [featuredCount, setFeaturedCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,6 +53,9 @@ function AdminContent() {
       .then((data) => {
         setItems(data.items || []);
         setTotalPages(data.totalPages || 1);
+        if (typeof data.featuredCount === "number") {
+          setFeaturedCount(data.featuredCount);
+        }
       })
       .catch((err) => {
         if (err.name === "CanceledError" || err.code === "ERR_CANCELED") return;
@@ -63,10 +67,6 @@ function AdminContent() {
 
     return () => controller.abort();
   }, [tab, statusFilter, featuredOnly, page, reloadKey]);
-
-  const featuredCount = tab === "showcases"
-    ? items.filter((s) => s.featured).length
-    : 0;
 
   async function runShowcaseAction(fn, successMsg) {
     setBusy(true);

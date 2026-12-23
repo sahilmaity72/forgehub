@@ -8,7 +8,7 @@ import Footer from "../components/home/Footer";
 
 function Home() {
   return (
-    <div className="bg-[#0e0c15] text-[#f7f4fc]">
+    <div className="bg-velvet-bg text-velvet-ink">
       <main>
         <HeroSection />
         <HowItWorksSection />

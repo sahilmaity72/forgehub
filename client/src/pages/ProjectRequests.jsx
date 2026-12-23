@@ -59,10 +59,9 @@ function ProjectRequests() {
   }, [id]);
 
   useEffect(() => {
-    let isActive = true;
-    listProjectRequests(id, { status: statusTab, page, limit: 10 })
+    const controller = new AbortController();
+    listProjectRequests(id, { status: statusTab, page, limit: 10 }, { signal: controller.signal })
       .then((data) => {
-        if (!isActive) return;
         setRequests(data.requests || []);
         setMeta({
           page: data.page || 1,
@@ -73,7 +72,7 @@ function ProjectRequests() {
         setStatusCode(null);
       })
       .catch((err) => {
-        if (!isActive) return;
+        if (err.name === "CanceledError" || err.code === "ERR_CANCELED") return;
         setStatusCode(err.response?.status || null);
         setError(
           err.normalized?.message ||
@@ -82,12 +81,10 @@ function ProjectRequests() {
         );
       })
       .finally(() => {
-        if (isActive) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
-    return () => {
-      isActive = false;
-    };
+    return () => controller.abort();
   }, [id, statusTab, page, reloadKey]);
 
   function switchTab(nextStatus) {

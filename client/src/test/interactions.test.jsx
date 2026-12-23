@@ -116,7 +116,7 @@ describe("Login form", () => {
     mockLogin.mockRejectedValueOnce({
       normalized: { message: "Invalid email or password" },
     });
-    await user.type(screen.getByLabelText(/email address/i), "asha@example.com");
+    await user.type(screen.getByLabelText(/email or username/i), "asha@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "password123");
     await user.click(screen.getByRole("button", { name: /^login$/i }));
 

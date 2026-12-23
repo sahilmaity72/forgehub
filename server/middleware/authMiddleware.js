@@ -19,10 +19,18 @@ export const protect = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Always read role and status from the database (never trust token claims for privileges).
+    // Always read role, status, and tokenVersion from MongoDB (never trust token claims).
     const user = await User.findById(decoded.id);
     if (!user) {
       return res.status(401).json({ message: "User no longer exists" });
+    }
+
+    // Revoke tokens issued before a password change, password reset, or logout-all.
+    // Pre-migration tokens without `tv` default to 0 for backward compatibility.
+    const tokenTv = typeof decoded.tv === "number" ? decoded.tv : 0;
+    const currentTv = typeof user.tokenVersion === "number" ? user.tokenVersion : 0;
+    if (tokenTv !== currentTv) {
+      return res.status(401).json({ message: "Session expired. Please log in again." });
     }
 
     if (user.status === "suspended") {

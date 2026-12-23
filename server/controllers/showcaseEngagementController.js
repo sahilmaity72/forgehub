@@ -151,30 +151,26 @@ export const getMyBookmarks = async (req, res, next) => {
       maxPage: 100,
       maxLimit: 24,
     });
-    const filter = { user: req.user._id };
+    const allBookmarks = await Bookmark.find({ user: req.user._id })
+      .sort({ _id: -1 })
+      .populate({
+        path: "showcase",
+        populate: { path: "owner", select: "name avatar" },
+      })
+      .lean();
 
-    const [total, rows] = await Promise.all([
-      Bookmark.countDocuments(filter),
-      Bookmark.find(filter)
-        .sort({ _id: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate({
-          path: "showcase",
-          populate: { path: "owner", select: "name avatar" },
-        })
-        .lean(),
-    ]);
-
-    const items = [];
+    const publishedItems = [];
     let skipped = 0;
-    for (const row of rows) {
+    for (const row of allBookmarks) {
       if (!row.showcase || row.showcase.status !== "published") {
         skipped += 1;
         continue;
       }
-      items.push(toPublicCard(row.showcase, row.showcase.owner));
+      publishedItems.push(toPublicCard(row.showcase, row.showcase.owner));
     }
+
+    const total = publishedItems.length;
+    const items = publishedItems.slice(skip, skip + limit);
 
     return res.status(200).json({
       items,

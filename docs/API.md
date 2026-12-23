@@ -11,22 +11,34 @@ All endpoints return JSON errors shaped as `{ "message": "..." }`. Authenticated
 ## Auth (`/api/auth`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/register` | Public (RL) | Register a new developer account |
-| POST | `/api/auth/login` | Public (RL) | Verify credentials & suspension, issue JWT |
-| GET | `/api/auth/me` | User | Fetch current authenticated user |
+| POST | `/api/auth/register` | Public (RL) | Register account (optional `username`, sends verification token) |
+| POST | `/api/auth/login` | Public (RL) | Verify email or username (`identifier` or `email`) & suspension, issue JWT w/ `tv` |
+| GET | `/api/auth/me` | User | Fetch current authenticated user (full safe profile + `emailVerified` + `profileCompleteness`) |
+| POST | `/api/auth/verify-email` | Public (RL) | Consume single-use verification token |
+| POST | `/api/auth/resend-verification` | User (RL) | Issue fresh verification token for current user |
+| POST | `/api/auth/forgot-password` | Public (RL) | Generic response; sends single-use reset token if account exists |
+| POST | `/api/auth/reset-password` | Public (RL) | Consume reset token, update password, increment `tokenVersion` |
 
 ## Users (`/api/users`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/users/me` | User | Get full profile |
-| PATCH | `/api/users/me` | User | Allow-listed partial profile update |
+| GET | `/api/users/me` | User | Get full profile + `profileCompleteness` |
+| PATCH | `/api/users/me` | User | Allow-listed partial profile update (extended fields, `skillDetails`, `pinnedRepos`, `leetcodeUsername`, `privacy`) |
+| DELETE | `/api/users/me` | User | Delete account (requires current password + `confirm: "DELETE"`; last-admin guard; cascades owned projects) |
 | POST | `/api/users/me/avatar` | User | Upload JPG/PNG/WebP avatar (max 2 MB, magic bytes) |
 | DELETE | `/api/users/me/avatar` | User | Remove Cloudinary avatar |
+| POST | `/api/users/me/banner` | User | Upload JPG/PNG/WebP banner (max 4 MB, magic bytes) |
+| DELETE | `/api/users/me/banner` | User | Remove Cloudinary banner |
 | PUT | `/api/users/me/github` | User | Verify & link GitHub username |
-| DELETE | `/api/users/me/github` | User | Unlink GitHub username |
+| DELETE | `/api/users/me/github` | User | Unlink GitHub username & clear `pinnedRepos` |
 | GET | `/api/users/me/notification-preferences` | User | Read notification mute settings |
 | PUT | `/api/users/me/notification-preferences` | User | Update notification mute settings |
-| GET | `/api/users/:id` | User | Public developer profile |
+| POST | `/api/users/me/change-password` | User | Verify current password, update hash, increment `tokenVersion`, return fresh JWT |
+| PATCH | `/api/users/me/email` | User | Verify current password, update email, reset `emailVerified`, send verification link |
+| PATCH | `/api/users/me/username` | User | Set, change, or clear unique handle |
+| POST | `/api/users/me/logout-all` | User | Increment `tokenVersion` & disconnect active sockets |
+| GET | `/api/users/u/:username` | User | Public developer profile by username (privacy-filtered + `completedShowcases`) |
+| GET | `/api/users/:id` | User | Public developer profile by ID (privacy-filtered + `completedShowcases`) |
 
 ## Projects, Teams, Tasks, Chat & Showcase Owner (`/api/projects`)
 | Method | Path | Auth | Purpose |
@@ -80,7 +92,7 @@ All endpoints return JSON errors shaped as `{ "message": "..." }`. Authenticated
 | GET | `/api/github/users/:username` | User | Cached GitHub profile & repos |
 | GET | `/api/notifications` | User | Cursor-paginated notifications + unread count |
 | GET | `/api/notifications/unread-count` | User | Capped unread count |
-| POST | `/api/notifications/read-all` | User | Mark matching notifications read |
+| PATCH | `/api/notifications/read-all` | User | Mark matching notifications read |
 | PATCH | `/api/notifications/:id/read` | User | Mark single notification read |
 | DELETE | `/api/notifications/:id` | User | Delete notification |
 

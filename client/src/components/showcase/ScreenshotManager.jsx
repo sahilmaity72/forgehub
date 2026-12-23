@@ -83,7 +83,7 @@ function ScreenshotRow({ shot, index, total, disabled, onMove, onDelete, onSaveM
           type="text"
           value={alt}
           onChange={(e) => setAlt(e.target.value)}
-          maxLength={120}
+          maxLength={150}
           disabled={disabled}
           placeholder="Alt text (describes the image for accessibility)"
           aria-label="Screenshot alt text"
@@ -95,7 +95,7 @@ function ScreenshotRow({ shot, index, total, disabled, onMove, onDelete, onSaveM
             type="text"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            maxLength={160}
+            maxLength={200}
             disabled={disabled}
             placeholder="Optional caption"
             aria-label="Screenshot caption"

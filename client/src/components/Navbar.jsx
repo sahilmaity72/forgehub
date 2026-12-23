@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Search, ShieldCheck, User } from "lucide-react";
+import { Bell, Bookmark, ChevronDown, LayoutDashboard, LogOut, Search, Settings, ShieldCheck, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { getPendingCount } from "../services/requestService";
@@ -182,6 +182,15 @@ function Navbar({ onOpenCommandPalette }) {
                     >
                       <Bookmark className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
                       <span>Bookmarks</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/settings/account"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-velvet-body hover:bg-velvet-elevated hover:text-velvet-ink transition-colors"
+                    >
+                      <Settings className="w-3.5 h-3.5 text-velvet-lavender" aria-hidden="true" />
+                      <span>Account settings</span>
                     </Link>
                     <Link
                       role="menuitem"

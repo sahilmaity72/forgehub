@@ -22,13 +22,12 @@ function MyRequests() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let isActive = true;
+    const controller = new AbortController();
     const params = { page, limit: PAGE_LIMIT };
     if (filter !== "all") params.status = filter;
 
-    listMyRequests(params)
+    listMyRequests(params, { signal: controller.signal })
       .then((data) => {
-        if (!isActive) return;
         setRequests(data.requests || []);
         setMeta({
           page: data.page || page,
@@ -38,7 +37,7 @@ function MyRequests() {
         setError("");
       })
       .catch((err) => {
-        if (!isActive) return;
+        if (err.name === "CanceledError" || err.code === "ERR_CANCELED") return;
         setError(
           err.normalized?.message ||
             err.response?.data?.message ||
@@ -46,11 +45,9 @@ function MyRequests() {
         );
       })
       .finally(() => {
-        if (isActive) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
-    return () => {
-      isActive = false;
-    };
+    return () => controller.abort();
   }, [filter, page, reloadKey]);
 
   function handleFilterChange(nextFilter) {

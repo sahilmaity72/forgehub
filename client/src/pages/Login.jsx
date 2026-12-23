@@ -8,10 +8,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateForm({ email, password }) {
   const errors = {};
+  const trimmed = email.trim();
 
-  if (!email.trim()) {
+  if (!trimmed) {
     errors.email = "Email is required";
-  } else if (!EMAIL_PATTERN.test(email.trim())) {
+  } else if (trimmed.includes("@") && !EMAIL_PATTERN.test(trimmed)) {
     errors.email = "Enter a valid email address";
   }
 
@@ -65,7 +66,7 @@ function Login() {
     setSubmitting(true);
     try {
       const user = await login({
-        email: formData.email.trim(),
+        identifier: formData.email.trim(),
         password: formData.password,
       });
       toast.success(`Welcome back, ${user.name}!`);
@@ -120,16 +121,16 @@ function Login() {
               htmlFor="login-email"
               className="block text-sm font-medium text-velvet-body mb-1.5"
             >
-              Email address
+              Email or username
             </label>
             <input
               id="login-email"
               name="email"
-              type="email"
-              autoComplete="email"
+              type="text"
+              autoComplete="username"
               value={formData.email}
               onChange={handleChange}
-              placeholder="alex@example.com"
+              placeholder="alex@example.com or alex_dev"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? "login-email-error" : undefined}
               className="w-full rounded-xl bg-velvet-bg/80 border border-velvet-line/20 px-3.5 py-2.5 text-sm text-velvet-ink placeholder-velvet-faint focus:outline-none focus:border-velvet-lavender focus:ring-1 focus:ring-velvet-lavender/60"
@@ -142,12 +143,20 @@ function Login() {
           </div>
 
           <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-velvet-body mb-1.5"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-velvet-body"
+              >
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs text-velvet-lavender hover:text-velvet-ink"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <input
                 id="login-password"

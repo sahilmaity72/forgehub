@@ -30,6 +30,10 @@ const MyRequests = lazy(() => import("./pages/MyRequests"));
 const ProjectWorkspace = lazy(() => import("./pages/ProjectWorkspace"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const NotificationSettings = lazy(() => import("./pages/NotificationSettings"));
+const AccountSettings = lazy(() => import("./pages/AccountSettings"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const Showcase = lazy(() => import("./pages/Showcase"));
 const ShowcaseDetail = lazy(() => import("./pages/ShowcaseDetail"));
 const Bookmarks = lazy(() => import("./pages/Bookmarks"));
@@ -112,10 +116,15 @@ const ROUTE_TITLES = [
   { prefix: "/my-projects", title: "My Projects — ForgeHub" },
   { prefix: "/my-requests", title: "My Requests — ForgeHub" },
   { prefix: "/settings/notifications", title: "Notification Settings — ForgeHub" },
+  { prefix: "/settings/account", title: "Account Settings — ForgeHub" },
   { prefix: "/notifications", title: "Notifications — ForgeHub" },
   { prefix: "/profile/edit", title: "Edit Profile — ForgeHub" },
   { prefix: "/profile", title: "Profile — ForgeHub" },
+  { prefix: "/u/", title: "Developer Profile — ForgeHub" },
   { prefix: "/dashboard", title: "Dashboard — ForgeHub" },
+  { prefix: "/forgot-password", title: "Forgot Password — ForgeHub" },
+  { prefix: "/reset-password", title: "Reset Password — ForgeHub" },
+  { prefix: "/verify-email", title: "Verify Email — ForgeHub" },
   { prefix: "/login", title: "Login — ForgeHub" },
   { prefix: "/register", title: "Sign Up — ForgeHub" },
   { prefix: "/suspended", title: "Account Suspended — ForgeHub" },
@@ -168,7 +177,7 @@ function App() {
       <div className="min-h-screen bg-velvet-bg text-velvet-ink">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-velvet-lavender focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-velvet-lavender-ink focus:outline-none"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:rounded-full focus:bg-velvet-lavender focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-velvet-lavender-ink focus:outline-none"
         >
           Skip to main content
         </a>
@@ -226,6 +235,16 @@ function App() {
                 }
               />
               <Route
+                path="/forgot-password"
+                element={
+                  <PublicOnlyRoute>
+                    <ForgotPassword />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route
                 path="/dashboard"
                 element={
                   <ProtectedRoute>
@@ -254,6 +273,22 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <DeveloperProfile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/u/:username"
+                element={
+                  <ProtectedRoute>
+                    <DeveloperProfile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/settings/account"
+                element={
+                  <ProtectedRoute>
+                    <AccountSettings />
                   </ProtectedRoute>
                 }
               />

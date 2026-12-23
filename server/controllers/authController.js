@@ -1,75 +1,138 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import {
+  normalizeEmail,
+  normalizeUsername,
+  validateNewPassword,
+} from "../utils/accountValidators.js";
+import { createExpiringToken, hashToken, isTokenExpired } from "../utils/tokenUtils.js";
+import { computeProfileCompleteness } from "../utils/profileCompleteness.js";
+import {
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "../services/emailService.js";
+import { disconnectUser } from "../services/realtime.js";
 
-const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_PASSWORD_LENGTH = 128;
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
-const generateToken = (id) => {
-  return jwt.sign({ id: id.toString() }, process.env.JWT_SECRET, {
-    expiresIn: "7d",
-  });
-};
+export function generateToken(user) {
+  const id = user?._id ? user._id.toString() : String(user);
+  const tv = typeof user?.tokenVersion === "number" ? user.tokenVersion : 0;
+  return jwt.sign({ id, tv }, process.env.JWT_SECRET, { expiresIn: "7d" });
+}
+
+export function serializeMe(user) {
+  return {
+    _id: user._id,
+    name: user.name,
+    username: user.username || "",
+    email: user.email,
+    emailVerified: Boolean(user.emailVerified),
+    role: user.role,
+    status: user.status,
+    avatar: user.avatar || "",
+    banner: user.banner || "",
+    headline: user.headline || "",
+    location: user.location || "",
+    currentRole: user.currentRole || "",
+    bio: user.bio || "",
+    portfolioUrl: user.portfolioUrl || "",
+    linkedinUrl: user.linkedinUrl || "",
+    leetcodeUsername: user.leetcodeUsername || "",
+    skills: user.skills || [],
+    skillDetails: user.skillDetails || [],
+    interests: user.interests || [],
+    experienceLevel: user.experienceLevel || "beginner",
+    availability: user.availability || "available",
+    preferredRoles: user.preferredRoles || [],
+    preferredCategories: user.preferredCategories || [],
+    preferredTeamSize: user.preferredTeamSize ?? null,
+    remotePreference: user.remotePreference || "",
+    weeklyHours: user.weeklyHours ?? null,
+    githubUsername: user.githubUsername || "",
+    githubLinkedAt: user.githubLinkedAt || null,
+    pinnedRepos: user.pinnedRepos || [],
+    privacy: {
+      showLocation: user.privacy?.showLocation ?? true,
+      showSocials: user.privacy?.showSocials ?? true,
+      showProjects: user.privacy?.showProjects ?? true,
+      showGithub: user.privacy?.showGithub ?? true,
+    },
+    previousProjects: user.previousProjects || [],
+    profileCompleteness: computeProfileCompleteness(user),
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password } = req.body ?? {};
-
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof password !== "string"
-    ) {
+    const { name, email, username, password } = req.body ?? {};
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ message: "All fields are required" });
     }
 
     const trimmedName = name.trim();
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if (!trimmedName || !normalizedEmail || !password) {
-      return res.status(400).json({ message: "All fields are required" });
-    }
     if (trimmedName.length < 2 || trimmedName.length > 60) {
-      return res
-        .status(400)
-        .json({ message: "Name must be between 2 and 60 characters" });
-    }
-    if (!BASIC_EMAIL_REGEX.test(normalizedEmail)) {
-      return res.status(400).json({ message: "Please provide a valid email" });
-    }
-    if (password.length < 6) {
-      return res
-        .status(400)
-        .json({ message: "Password must be at least 6 characters" });
-    }
-    if (password.length > MAX_PASSWORD_LENGTH) {
-      return res
-        .status(400)
-        .json({ message: "Password must be at most 128 characters" });
+      return res.status(400).json({ message: "Name must be between 2 and 60 characters" });
     }
 
-    const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
+    const emailRes = normalizeEmail(email);
+    if (emailRes.error) return res.status(400).json({ message: emailRes.error });
+
+    const pwRes = validateNewPassword(password);
+    if (pwRes.error) return res.status(400).json({ message: pwRes.error });
+
+    let cleanUsername;
+    if (username !== undefined && username !== "") {
+      const userRes = normalizeUsername(username);
+      if (userRes.error) return res.status(400).json({ message: userRes.error });
+      cleanUsername = userRes.value;
+    }
+
+    const existingEmail = await User.findOne({ email: emailRes.value });
+    if (existingEmail) {
       return res.status(409).json({ message: "Email already registered" });
     }
+    if (cleanUsername) {
+      const existingHandle = await User.findOne({ username: cleanUsername });
+      if (existingHandle) {
+        return res.status(409).json({ message: "Username is already taken" });
+      }
+    }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(pwRes.value, 10);
+    const verify = createExpiringToken({ ttlMs: VERIFY_TTL_MS });
 
     const user = await User.create({
       name: trimmedName,
-      email: normalizedEmail,
+      email: emailRes.value,
+      ...(cleanUsername ? { username: cleanUsername } : {}),
       password: hashedPassword,
+      emailVerified: false,
+      emailVerificationTokenHash: verify.tokenHash,
+      emailVerificationExpiresAt: verify.expiresAt,
+      tokenVersion: 0,
     });
+
+    sendVerificationEmail({ to: user.email, name: user.name, token: verify.token }).catch(() => {});
 
     return res.status(201).json({
       _id: user._id,
       name: user.name,
+      username: user.username || "",
       email: user.email,
-      token: generateToken(user._id),
+      emailVerified: false,
+      token: generateToken(user),
     });
   } catch (error) {
     if (error?.code === 11000) {
-      return res.status(409).json({ message: "Email already registered" });
+      const key = error.keyPattern ? Object.keys(error.keyPattern)[0] : "email";
+      return res.status(409).json({
+        message: key === "username" ? "Username is already taken" : "Email already registered",
+      });
     }
     return next(error);
   }
@@ -77,25 +140,23 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body ?? {};
+    const { email, identifier, password } = req.body ?? {};
+    const rawId = typeof identifier === "string" ? identifier : email;
 
     // Reject non-strings (prevents NoSQL operator objects like { $ne: "" }).
-    if (typeof email !== "string" || typeof password !== "string") {
-      return res
-        .status(400)
-        .json({ message: "Email and password are required" });
+    if (typeof rawId !== "string" || typeof password !== "string") {
+      return res.status(400).json({ message: "Email/username and password are required" });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email and password are required" });
+    const normalized = rawId.trim().toLowerCase();
+    if (!normalized || !password) {
+      return res.status(400).json({ message: "Email/username and password are required" });
     }
 
-    const user = await User.findOne({ email: normalizedEmail }).select(
-      "+password"
-    );
+    const query = normalized.includes("@")
+      ? { email: normalized }
+      : { username: normalized };
+    const user = await User.findOne(query).select("+password");
 
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password" });
@@ -106,8 +167,7 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    // Check suspension AFTER verifying the password so strangers cannot probe
-    // whether an email address is suspended without knowing its password.
+    // Check suspension AFTER verifying the password so strangers cannot probe account status.
     if (user.status === "suspended") {
       return res.status(403).json({
         message: "Your account has been suspended",
@@ -116,13 +176,13 @@ export const login = async (req, res, next) => {
       });
     }
 
-    const token = generateToken(user._id);
-
     return res.status(200).json({
       _id: user._id,
       name: user.name,
+      username: user.username || "",
       email: user.email,
-      token,
+      emailVerified: Boolean(user.emailVerified),
+      token: generateToken(user),
     });
   } catch (error) {
     return next(error);
@@ -130,12 +190,109 @@ export const login = async (req, res, next) => {
 };
 
 export const getMe = async (req, res) => {
-  return res.status(200).json({
-    _id: req.user._id,
-    name: req.user.name,
-    email: req.user.email,
-    role: req.user.role,
-    createdAt: req.user.createdAt,
-    updatedAt: req.user.updatedAt,
-  });
+  return res.status(200).json(serializeMe(req.user));
+};
+
+export const verifyEmail = async (req, res, next) => {
+  try {
+    const rawToken = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    if (!rawToken) return res.status(400).json({ message: "Verification token is required" });
+
+    const tokenHash = hashToken(rawToken);
+    const user = await User.findOne({ emailVerificationTokenHash: tokenHash }).select(
+      "+emailVerificationTokenHash +emailVerificationExpiresAt"
+    );
+    if (!user || isTokenExpired(user.emailVerificationExpiresAt)) {
+      return res.status(400).json({ message: "Verification link is invalid or expired" });
+    }
+
+    user.emailVerified = true;
+    user.emailVerificationTokenHash = undefined;
+    user.emailVerificationExpiresAt = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: "Email verified successfully" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const resendVerification = async (req, res, next) => {
+  try {
+    if (req.user.emailVerified) {
+      return res.status(200).json({ message: "Your email is already verified" });
+    }
+
+    const verify = createExpiringToken({ ttlMs: VERIFY_TTL_MS });
+    await User.findByIdAndUpdate(req.user._id, {
+      $set: {
+        emailVerificationTokenHash: verify.tokenHash,
+        emailVerificationExpiresAt: verify.expiresAt,
+      },
+    });
+    await sendVerificationEmail({
+      to: req.user.email,
+      name: req.user.name,
+      token: verify.token,
+    });
+    return res.status(200).json({ message: "Verification email sent" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const emailRes = normalizeEmail(req.body?.email);
+    if (emailRes.error) return res.status(400).json({ message: emailRes.error });
+
+    const genericMsg = "If an account exists with that email, a reset link has been sent.";
+    const user = await User.findOne({ email: emailRes.value });
+    if (!user || user.status === "suspended") {
+      return res.status(200).json({ message: genericMsg });
+    }
+
+    const reset = createExpiringToken({ ttlMs: RESET_TTL_MS });
+    await User.findByIdAndUpdate(user._id, {
+      $set: {
+        passwordResetTokenHash: reset.tokenHash,
+        passwordResetExpiresAt: reset.expiresAt,
+      },
+    });
+    await sendPasswordResetEmail({ to: user.email, name: user.name, token: reset.token });
+
+    return res.status(200).json({ message: genericMsg });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const rawToken = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    if (!rawToken) return res.status(400).json({ message: "Reset token is required" });
+
+    const pwRes = validateNewPassword(req.body?.password);
+    if (pwRes.error) return res.status(400).json({ message: pwRes.error });
+
+    const tokenHash = hashToken(rawToken);
+    const user = await User.findOne({ passwordResetTokenHash: tokenHash }).select(
+      "+passwordResetTokenHash +passwordResetExpiresAt"
+    );
+    if (!user || isTokenExpired(user.passwordResetExpiresAt)) {
+      return res.status(400).json({ message: "Reset link is invalid or expired" });
+    }
+
+    user.password = await bcrypt.hash(pwRes.value, 10);
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpiresAt = undefined;
+    // Bump tokenVersion to invalidate every previously issued JWT immediately.
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+
+    await disconnectUser(user._id, "").catch(() => {});
+    return res.status(200).json({ message: "Password updated. Please log in with your new password." });
+  } catch (error) {
+    return next(error);
+  }
 };

@@ -191,15 +191,17 @@ export const listAdminShowcases = async (req, res, next) => {
     if (featured) filter.featured = true;
     if (q) filter.title = new RegExp(`^${escapeRegExp(q)}`, "i");
 
-    const [total, docs] = await Promise.all([
+    const [total, docs, featuredCount] = await Promise.all([
       Showcase.countDocuments(filter),
       Showcase.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit)
         .populate("owner", "name").lean(),
+      Showcase.countDocuments({ featured: true }),
     ]);
     const counts = await loadOpenReportCounts("showcase", docs.map((d) => d._id));
 
     return res.status(200).json({
       items: docs.map((d) => toAdminShowcase(d, { openReports: counts.get(String(d._id)) || 0 })),
+      featuredCount,
       page, limit, total, totalPages: totalPages(total, limit),
     });
   } catch (error) {

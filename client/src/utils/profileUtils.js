@@ -17,32 +17,31 @@ export function isValidHttpUrl(value) {
   }
 }
 
+// Mirrors server/utils/profileCompleteness.js with direct section links.
 export function computeProfileCompleteness(user) {
+  if (user?.profileCompleteness?.checks) {
+    return user.profileCompleteness;
+  }
+
+  const hasSkills =
+    (Array.isArray(user?.skills) && user.skills.length > 0) ||
+    (Array.isArray(user?.skillDetails) && user.skillDetails.length > 0);
+
+  const hasCollabPrefs = Boolean(
+    (Array.isArray(user?.preferredRoles) && user.preferredRoles.length > 0) ||
+      (Array.isArray(user?.preferredCategories) && user.preferredCategories.length > 0) ||
+      user?.remotePreference
+  );
+
   const checks = [
-    { key: "avatar", label: "Avatar", done: Boolean(user?.avatar) },
-    { key: "bio", label: "Bio", done: Boolean(user?.bio?.trim()) },
-    {
-      key: "skills",
-      label: "Skills",
-      done: Array.isArray(user?.skills) && user.skills.length > 0,
-    },
-    {
-      key: "interests",
-      label: "Interests",
-      done: Array.isArray(user?.interests) && user.interests.length > 0,
-    },
-    {
-      key: "github",
-      label: "GitHub",
-      done: Boolean(user?.githubUsername?.trim()),
-    },
-    {
-      key: "projects",
-      label: "Project",
-      done:
-        Array.isArray(user?.previousProjects) &&
-        user.previousProjects.length > 0,
-    },
+    { key: "basic", label: "Basic information", href: "/profile/edit#basic", done: Boolean(user?.name?.trim() && user?.username?.trim()) },
+    { key: "avatar", label: "Profile picture", href: "/profile/edit#avatar", done: Boolean(user?.avatar) },
+    { key: "bio", label: "Developer introduction", href: "/profile/edit#about", done: Boolean(user?.headline?.trim() || user?.bio?.trim()) },
+    { key: "skills", label: "Technical skills", href: "/profile/edit#skills", done: hasSkills },
+    { key: "github", label: "GitHub profile", href: "/profile/edit#socials", done: Boolean(user?.githubUsername?.trim()) },
+    { key: "portfolio", label: "Portfolio website", href: "/profile/edit#socials", done: Boolean(user?.portfolioUrl?.trim()) },
+    { key: "collab", label: "Collaboration preferences", href: "/profile/edit#collaboration", done: hasCollabPrefs },
+    { key: "projects", label: "Previous projects", href: "/profile/edit#projects", done: Array.isArray(user?.previousProjects) && user.previousProjects.length > 0 },
   ];
 
   const completedCount = checks.filter((item) => item.done).length;

@@ -105,8 +105,14 @@ export function NotificationProvider({ children }) {
 
     const handleNew = (notif) => {
       if (!notif?._id) return;
+      const alreadyPresent = itemsRef.current.some(
+        (item) => String(item._id) === String(notif._id)
+      );
       setItems((prev) => mergeUnique(prev, [notif]));
-      setUnreadCount((c) => Math.min(100, c + 1));
+      // Only increment when truly new so duplicate deliveries cannot drift the badge upward.
+      if (!alreadyPresent) {
+        setUnreadCount((c) => Math.min(100, c + 1));
+      }
       setAnnouncement(`${notif.title}: ${notif.body}`);
 
       const currentPath = window.location.pathname + window.location.search;
@@ -149,11 +155,16 @@ export function NotificationProvider({ children }) {
     };
   }, [isAuthenticated, socket, fetchBellSnapshot]);
 
-  // Keep document.title in sync as a derived side effect (never stored in state).
+  // Preserve the active page's title and toggle only the leading "(N) " unread prefix.
   const displayUnread = isAuthenticated ? unreadCount : 0;
   useEffect(() => {
-    document.title = displayUnread > 0 ? `(${displayUnread}) ForgeHub` : "ForgeHub";
-  }, [displayUnread]);
+    const baseTitle = document.title.replace(/^\(\d+\+?\)\s+/, "") || "ForgeHub";
+    const prefix =
+      displayUnread > 0
+        ? `(${unreadCapped || displayUnread >= 100 ? "99+" : displayUnread}) `
+        : "";
+    document.title = `${prefix}${baseTitle}`;
+  }, [displayUnread, unreadCapped]);
 
   const markRead = useCallback(async (id) => {
     const prevItems = itemsRef.current;

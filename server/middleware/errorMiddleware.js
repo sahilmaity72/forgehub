@@ -23,7 +23,7 @@ export function errorHandler(err, req, res, _next) {
   // Multer upload errors
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
-      return res.status(400).json({ message: "File too large (max 2 MB)" });
+      return res.status(400).json({ message: "Uploaded file is too large" });
     }
     return res.status(400).json({ message: err.message });
   }

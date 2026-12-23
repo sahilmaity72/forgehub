@@ -174,8 +174,6 @@ function ShowcaseEditor({ project }) {
             <input
               id="showcase-title"
               type="text"
-              required
-              minLength={3}
               maxLength={80}
               disabled={isHidden}
               value={form.title}
@@ -213,8 +211,6 @@ function ShowcaseEditor({ project }) {
           <input
             id="showcase-tagline"
             type="text"
-            required
-            minLength={10}
             maxLength={120}
             disabled={isHidden}
             placeholder="One crisp sentence explaining what your team built"
@@ -233,8 +229,6 @@ function ShowcaseEditor({ project }) {
           </label>
           <textarea
             id="showcase-description"
-            required
-            minLength={50}
             maxLength={3000}
             rows={5}
             disabled={isHidden}

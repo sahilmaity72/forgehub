@@ -59,5 +59,6 @@ describe("buildNotification", () => {
   it("returns error for unknown type or missing required projectId", () => {
     assert.ok(buildNotification("made:up", { projectId: PID }).error);
     assert.ok(buildNotification("request:new", {}).error);
+    assert.ok(buildNotification("showcase:milestone", { slug: "../bad" }).error);
   });
 });

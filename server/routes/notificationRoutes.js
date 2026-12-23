@@ -12,15 +12,26 @@ import {
 const router = express.Router();
 
 const buckets = new Map();
+const IDLE_TTL_MS = 5 * 60 * 1000;
+
 function notificationRateLimit(req, res, next) {
   const userId = String(req.user?._id || req.ip || "anon");
-  if (buckets.size > 1000) buckets.clear();
-  let limiter = buckets.get(userId);
-  if (!limiter) {
-    limiter = createRateLimiter({ capacity: 60, refillPerSecond: 1 });
-    buckets.set(userId, limiter);
+  const now = Date.now();
+  if (buckets.size > 1000) {
+    for (const [k, entry] of buckets.entries()) {
+      if (now - entry.lastSeen > IDLE_TTL_MS) buckets.delete(k);
+    }
   }
-  if (!limiter.allow()) {
+  let entry = buckets.get(userId);
+  if (!entry) {
+    entry = {
+      limiter: createRateLimiter({ capacity: 60, refillPerSecond: 1 }),
+      lastSeen: now,
+    };
+    buckets.set(userId, entry);
+  }
+  entry.lastSeen = now;
+  if (!entry.limiter.allow()) {
     return res.status(429).json({
       message: "Too many notification requests. Please slow down.",
     });

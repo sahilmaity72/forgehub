@@ -48,13 +48,22 @@ function createUserRateLimit() {
   const buckets = new Map();
   return function engagementLimit(req, res, next) {
     const key = String(req.user?._id || req.ip || "anon");
-    if (buckets.size > 500) buckets.clear();
-    let limiter = buckets.get(key);
-    if (!limiter) {
-      limiter = createRateLimiter({ capacity: 30, refillPerSecond: 0.5 });
-      buckets.set(key, limiter);
+    const currentMs = Date.now();
+    if (buckets.size > 500) {
+      for (const [k, entry] of buckets.entries()) {
+        if (currentMs - entry.lastSeen > IDLE_TTL_MS) buckets.delete(k);
+      }
     }
-    if (!limiter.allow()) {
+    let entry = buckets.get(key);
+    if (!entry) {
+      entry = {
+        limiter: createRateLimiter({ capacity: 30, refillPerSecond: 0.5 }),
+        lastSeen: currentMs,
+      };
+      buckets.set(key, entry);
+    }
+    entry.lastSeen = currentMs;
+    if (!entry.limiter.allow()) {
       return res.status(429).json({
         message: "Too many actions. Please wait a moment and try again.",
       });

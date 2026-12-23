@@ -2,20 +2,20 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 const linkClass =
-  "text-sm text-[#9b90b5] hover:text-[#f7f4fc] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2ff]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0c15]";
+  "text-sm text-velvet-subtle hover:text-velvet-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender/50 focus-visible:ring-offset-2 focus-visible:ring-offset-velvet-bg";
 
 function Footer() {
   const { user } = useAuth();
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-[#d8c6ff]/8 px-5 py-12">
+    <footer className="border-t border-velvet-line/10 px-5 py-12">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
         <div>
-          <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#f7f4fc]">
-            Forge<span className="text-[#dfd2ff]">Hub</span>
+          <p className="text-[15px] font-semibold tracking-[-0.02em] text-velvet-ink">
+            Forge<span className="text-velvet-lavender">Hub</span>
           </p>
-          <p className="mt-1 text-xs text-[#7a7091]">
+          <p className="mt-1 text-xs text-velvet-faint">
             Discover · Match · Form Teams · Build · Manage · Showcase
           </p>
         </div>
@@ -23,6 +23,9 @@ function Footer() {
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-6">
           <Link to="/" className={linkClass}>
             Home
+          </Link>
+          <Link to="/showcase" className={linkClass}>
+            Showcase
           </Link>
           {user ? (
             <Link to="/dashboard" className={linkClass}>
@@ -38,7 +41,7 @@ function Footer() {
               </Link>
             </>
           )}
-          <span className="font-mono text-xs text-[#7a7091]">
+          <span className="font-mono text-xs text-velvet-faint">
             © {year} ForgeHub
           </span>
         </nav>

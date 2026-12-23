@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, Loader2, Pencil } from "lucide-react";
+import { AlertCircle, ExternalLink, Loader2, MailWarning, Pencil, Settings } from "lucide-react";
+import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
+import { resendVerification } from "../services/authService";
 import { getMyProfile } from "../services/userService";
 import { computeProfileCompleteness } from "../utils/profileUtils";
 import ProfileHeader from "../components/profile/ProfileHeader";
@@ -16,6 +18,21 @@ function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [resending, setResending] = useState(false);
+
+  async function handleResendVerification() {
+    setResending(true);
+    try {
+      const res = await resendVerification();
+      toast.success(res.message || "Verification link sent");
+    } catch (err) {
+      toast.error(
+        err.normalized?.message || "Could not resend verification email."
+      );
+    } finally {
+      setResending(false);
+    }
+  }
 
   useEffect(() => {
     let isActive = true;
@@ -46,7 +63,7 @@ function Profile() {
     return () => {
       isActive = false;
     };
-  }, [reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reloadKey, updateUser]);
 
   if (loading) {
     return (
@@ -86,15 +103,56 @@ function Profile() {
         user={profile}
         label="ForgeHub · My Developer Pass"
         action={
-          <Link
-            to="/profile/edit"
-            className="inline-flex items-center gap-2 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-5 py-2.5 text-xs font-semibold text-velvet-lavender-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-velvet-card"
-          >
-            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Edit profile</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {profile?.username && (
+              <Link
+                to={`/u/${encodeURIComponent(profile.username)}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/20 bg-velvet-elevated hover:bg-velvet-card px-4 py-2.5 text-xs font-medium text-velvet-body hover:text-velvet-ink transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Public link</span>
+              </Link>
+            )}
+            <Link
+              to="/settings/account"
+              className="inline-flex items-center gap-1.5 rounded-full border border-velvet-line/20 bg-velvet-elevated hover:bg-velvet-card px-4 py-2.5 text-xs font-medium text-velvet-body hover:text-velvet-ink transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Account</span>
+            </Link>
+            <Link
+              to="/profile/edit"
+              className="inline-flex items-center gap-2 rounded-full bg-velvet-lavender hover:bg-velvet-lavender-hover px-5 py-2.5 text-xs font-semibold text-velvet-lavender-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-velvet-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-velvet-card"
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Edit profile</span>
+            </Link>
+          </div>
         }
       />
+
+      {profile && !profile.emailVerified && (
+        <section
+          role="status"
+          className="rounded-2xl border border-velvet-rose/30 bg-velvet-rose/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 text-xs text-velvet-ink">
+            <MailWarning className="w-4 h-4 text-velvet-rose shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Your email (<span className="font-mono">{profile.email}</span>) is not verified yet.
+              In development, verification links are logged to the server console.
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={resending}
+            onClick={handleResendVerification}
+            className="shrink-0 rounded-full border border-velvet-rose/40 bg-velvet-rose/18 hover:bg-velvet-rose/28 px-4 py-1.5 text-xs font-semibold text-velvet-rose disabled:opacity-50 transition-colors"
+          >
+            {resending ? "Sending..." : "Resend verification"}
+          </button>
+        </section>
+      )}
 
       {percent < 100 && (
         <section className="rounded-2xl bg-velvet-surface/90 border border-velvet-line/14 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
@@ -111,7 +169,7 @@ function Profile() {
               {missing.map((item) => (
                 <Link
                   key={item.key}
-                  to="/profile/edit"
+                  to={item.href || "/profile/edit"}
                   className="rounded-full border border-velvet-rose/30 bg-velvet-rose/10 hover:bg-velvet-rose/20 px-3 py-1 font-mono text-xs text-velvet-rose transition-colors"
                 >
                   + {item.label}

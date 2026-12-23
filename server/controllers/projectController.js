@@ -1,9 +1,12 @@
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import CollaborationRequest from "../models/CollaborationRequest.js";
+import Showcase from "../models/Showcase.js";
 import { parseGithubRepo } from "../utils/githubParsers.js";
 import { fetchRepo, fetchRepoLanguages } from "../services/githubService.js";
 import { deleteProjectCascade } from "../services/projectCascade.js";
+import { emitToProject } from "../services/realtime.js";
+import { EVENTS } from "../sockets/events.js";
 import { sendGithubError } from "./githubController.js";
 import { validateProjectInput } from "../utils/projectValidators.js";
 import { buildProjectQuery } from "../utils/projectQueryBuilder.js";
@@ -178,7 +181,7 @@ export const getProject = async (req, res, next) => {
 
     const isOwner = project.owner._id.equals(req.user._id);
     const isMember = project.members.some((m) => m._id.equals(req.user._id));
-    const [latestRequest, requestCount] = await Promise.all([
+    const [latestRequest, requestCount, publishedShowcase] = await Promise.all([
       CollaborationRequest.findOne({
         project: project._id,
         applicant: req.user._id,
@@ -190,10 +193,14 @@ export const getProject = async (req, res, next) => {
         project: project._id,
         applicant: req.user._id,
       }),
+      Showcase.findOne({ project: project._id, status: "published" })
+        .select("slug")
+        .lean(),
     ]);
 
     const payload = {
       ...project.toObject({ virtuals: true }),
+      showcaseSlug: publishedShowcase?.slug || null,
       compatibility: getCompatibilityDetail(req.user, project),
       viewer: {
         isOwner,
@@ -289,6 +296,13 @@ export const updateProject = async (req, res, next) => {
       });
     }
 
+    if (data.category !== undefined) {
+      await Showcase.updateOne(
+        { project: updated._id },
+        { $set: { category: data.category } }
+      ).catch(() => {});
+    }
+
     await updated.populate("owner", "name avatar");
     await updated.populate("members", "name avatar skills");
 
@@ -321,6 +335,11 @@ export const deleteProject = async (req, res, next) => {
     if (!deleted) {
       return res.status(404).json({ message: "Project not found" });
     }
+
+    // Notify any active workspace/chat sockets before cascading deletes.
+    emitToProject(deleted._id, EVENTS.ROOM_KICKED, {
+      projectId: String(deleted._id),
+    });
 
     await deleteProjectCascade(deleted);
 

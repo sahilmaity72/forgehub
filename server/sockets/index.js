@@ -40,7 +40,8 @@ function parseAllowedOrigins() {
     return [...configured, LOCAL_DEV_ORIGIN_REGEX];
   }
 
-  return configured.length > 0 ? configured : ["http://localhost:5173"];
+  // Fail closed in production when CLIENT_URL is unset (matches app.js).
+  return configured.length > 0 ? configured : [];
 }
 
 export function initSocket(httpServer) {

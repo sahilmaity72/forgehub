@@ -11,6 +11,7 @@ import {
 import AvatarUpload from "../components/profile/AvatarUpload";
 import SkillTagInput from "../components/profile/SkillTagInput";
 import LinkGithubForm from "../components/github/LinkGithubForm";
+import ExtendedProfileSections from "../components/profile/ExtendedProfileSections";
 
 const MAX_PROJECTS = 10;
 
@@ -278,7 +279,7 @@ function EditProfile() {
         </div>
       )}
 
-      <section className={sectionClass}>
+      <section id="avatar" className={sectionClass}>
         <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
           Avatar
         </h2>
@@ -301,7 +302,7 @@ function EditProfile() {
       </section>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
-        <section className={sectionClass}>
+        <section id="basic" className={sectionClass}>
           <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
             Basics
           </h2>
@@ -325,7 +326,7 @@ function EditProfile() {
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div id="about" className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="profile-bio" className="block text-sm font-medium text-velvet-body">
                 Bio
@@ -445,7 +446,7 @@ function EditProfile() {
           </div>
         </section>
 
-        <section className={sectionClass}>
+        <section id="projects" className={sectionClass}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
               Previous projects ({form.previousProjects.length} / {MAX_PROJECTS})
@@ -587,6 +588,18 @@ function EditProfile() {
           </button>
         </div>
       </form>
+
+      <div className="pt-4 border-t border-velvet-line/12 space-y-4">
+        <div className="space-y-1">
+          <p className="font-mono text-xs uppercase tracking-widest text-velvet-subtle">
+            Extended profile
+          </p>
+          <p className="text-xs text-velvet-muted">
+            Banner, links, LeetCode, structured skills, collaboration preferences, and privacy settings. Saved separately below.
+          </p>
+        </div>
+        <ExtendedProfileSections />
+      </div>
     </main>
   );
 }
